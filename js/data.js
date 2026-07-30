@@ -21,7 +21,7 @@ const UNITS = [
       { wo: "Na nga def ?", fr: "Comment vas-tu ?", phon: "na-nga def", tts: "nanga def", alt: ["Nanga def ?"] },
       { wo: "Maa ngi fi rekk", fr: "Je vais bien", phon: "maa-ngui fi rèkk", tts: "mangui fi rèk", alt: ["Mangi fi rekk"] },
       { wo: "Jërëjëf", fr: "Merci", phon: "djeu-reu-djeuf", tts: "djeureudjeuf" },
-      { wo: "Ba beneen yoon", fr: "Au revoir (à la prochaine fois)", phon: "ba bé-néén yoon", tts: "ba bénène yone" },
+      { wo: "Ba beneen", fr: "Au revoir (à la prochaine fois)", phon: "ba bé-néén", tts: "ba bénène", alt: ["Ba beneen yoon"] },
       { wo: "Jàmm nga fanaane", fr: "Bonne nuit (as-tu passé la nuit en paix)", phon: "djamm nga fa-naa-né", tts: "djame nga fanané" },
       { wo: "Waaw", fr: "Oui", phon: "waaw", tts: "ouaou" },
       { wo: "Déedéet", fr: "Non", phon: "déé-déét", tts: "dédéte" },
