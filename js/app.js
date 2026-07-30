@@ -152,19 +152,39 @@
   /* ---------- Prononciation (synthèse vocale) ---------- */
 
   const ttsAvailable = "speechSynthesis" in window;
+  // Enregistrements de locuteurs natifs (voir js/audio-map.js).
+  const nativeAudio = typeof AUDIO !== "undefined" ? AUDIO : {};
+  let currentClip = null;
 
-  function speak(item) {
+  function hasAudio(item) {
+    return Boolean(nativeAudio[item.wo]) || ttsAvailable;
+  }
+
+  function speakTTS(item) {
     if (!ttsAvailable) return;
     window.speechSynthesis.cancel();
-    // Aucune voix wolof n'existe dans les navigateurs : chaque mot a un
-    // texte `tts` réglé à la main pour qu'une voix française reproduise
-    // au mieux la prononciation wolof traditionnelle (voyelles longues,
-    // consonnes appuyées, « x » guttural rendu par le r français…).
+    // Repli sans enregistrement : chaque mot a un texte `tts` réglé à la
+    // main pour qu'une voix française reproduise au mieux la prononciation
+    // wolof traditionnelle (voyelles longues, consonnes appuyées, « x »
+    // guttural rendu par le r français…).
     const text = item.tts || item.phon.replace(/\(.*?\)/g, "").replace(/-/g, "");
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "fr-FR";
     utter.rate = 0.8;
     window.speechSynthesis.speak(utter);
+  }
+
+  function speak(item) {
+    // Priorité au vrai accent wolof : enregistrement natif s'il existe,
+    // synthèse vocale approximative sinon.
+    const file = nativeAudio[item.wo];
+    if (!file) { speakTTS(item); return; }
+    if (currentClip) currentClip.pause();
+    if (ttsAvailable) window.speechSynthesis.cancel();
+    const clip = new Audio(file);
+    currentClip = clip;
+    clip.onerror = () => speakTTS(item);
+    clip.play().catch(() => speakTTS(item));
   }
 
   function audioButton(item, big) {
@@ -696,7 +716,7 @@
       const card = el("div", "intro-card");
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble intro-word", item.wo));
-      if (ttsAvailable) prompt.appendChild(audioButton(item));
+      if (hasAudio(item)) prompt.appendChild(audioButton(item));
       card.appendChild(prompt);
       card.appendChild(el("p", "phonetic", item.phon));
       card.appendChild(el("div", "intro-translation", `= ${item.fr}`));
@@ -706,7 +726,7 @@
           notes.map(([, n]) => `<li>${n}</li>`).join("")));
       }
       zone.appendChild(card);
-      if (ttsAvailable) speak(item);
+      if (hasAudio(item)) speak(item);
 
       // Pas de question : on découvre, puis on continue (sans points).
       current = null;
@@ -768,7 +788,7 @@
       zone.appendChild(el("h2", null, "Vrai ou faux ?"));
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", `« ${item.wo} » veut dire « ${claim} »`));
-      if (ttsAvailable) prompt.appendChild(audioButton(item));
+      if (hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
       zone.appendChild(el("p", "phonetic", item.phon));
 
@@ -797,7 +817,7 @@
       zone.appendChild(el("h2", null, "Complète la phrase"));
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", display));
-      if (ttsAvailable) prompt.appendChild(audioButton(item));
+      if (hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
       zone.appendChild(el("p", "hint", `Traduction : ${item.fr}`));
 
@@ -832,7 +852,7 @@
 
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", wo2fr ? item.wo : item.fr));
-      if (wo2fr && ttsAvailable) prompt.appendChild(audioButton(item));
+      if (wo2fr && hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
       if (wo2fr) zone.appendChild(el("p", "phonetic", item.phon));
 
@@ -856,7 +876,7 @@
       zone.appendChild(el("h2", null, "Choisis la bonne orthographe"));
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", `« ${item.fr} »`));
-      if (ttsAvailable) prompt.appendChild(audioButton(item));
+      if (hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
       zone.appendChild(el("p", "phonetic", item.phon));
 
@@ -874,7 +894,7 @@
     /* Écouter puis reconnaître la phrase. */
     listen(zone, ex) {
       const { item, pool } = ex;
-      if (ttsAvailable) {
+      if (hasAudio(item)) {
         zone.appendChild(el("h2", null, "Écoute et choisis ce que tu entends"));
         zone.appendChild(audioButton(item, true));
         speak(item);
@@ -903,11 +923,10 @@
     build(zone, ex) {
       const { item } = ex;
       zone.appendChild(el("h2", null, "Écris cette phrase en wolof"));
+      // Pas de prononciation ici : elle révélerait la réponse.
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", item.fr));
-      if (ttsAvailable) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
-      zone.appendChild(el("p", "phonetic", item.phon));
 
       const answerWords = item.wo.replace(/[?!]/g, "").trim().split(/\s+/);
       const extra = shuffle(DISTRACTOR_WORDS)
@@ -962,11 +981,10 @@
     type(zone, ex) {
       const { item } = ex;
       zone.appendChild(el("h2", null, "Écris en wolof"));
+      // Pas de prononciation ici : elle révélerait la réponse.
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", item.fr));
-      if (ttsAvailable) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
-      zone.appendChild(el("p", "phonetic", item.phon));
 
       const input = el("textarea", "type-input");
       input.rows = 2;
@@ -1016,6 +1034,7 @@
 
   $("btn-quit").addEventListener("click", () => {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (currentClip) currentClip.pause();
     renderHome();
     showScreen("home");
   });
