@@ -53,6 +53,7 @@ et du projet [Lingua Libre](https://lingualibre.org). Merci aux contributeurs !
 | [LL-Q202(wol)-Mndetatsin-ñeent(quatre).wav](https://commons.wikimedia.org/wiki/File%3ALL-Q202%28wol%29-Mndetatsin-%C3%B1eent%28quatre%29.wav) | Goethe-Institut Cameroon | CC BY-SA 4.0 |
 | [Wo-jëkër.ogg](https://commons.wikimedia.org/wiki/File%3AWo-j%C3%ABk%C3%ABr.ogg) | Mamadou Sy | CC BY 2.0 fr |
 | [Wo-ligeey.ogg](https://commons.wikimedia.org/wiki/File%3AWo-ligeey.ogg) | Mamadou Sy | CC BY 2.0 fr |
+| [LL-Q398491(wol)-Mndetatsin-kii kan la(Qui est-ce).wav](https://commons.wikimedia.org/wiki/File%3ALL-Q398491%28wol%29-Mndetatsin-kii_kan_la%28Qui_est-ce%29.wav) | Goethe-Institut Cameroon | CC BY-SA 4.0 |
 
 Les fichiers ont été convertis en MP3 (et, pour certaines phrases, assemblés à partir des mots enregistrés par le même locuteur).
 

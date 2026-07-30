@@ -545,6 +545,8 @@ body {
 }
 .convo-task { font-weight: 900; color: var(--ink); }
 .convo-send { align-self: flex-end; }
+.type-input.shake { animation: shake .4s ease; border-color: var(--red); }
+.results-again { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .choice.shake, .build-answer.shake { animation: shake .4s ease; }
 
 /* ===== Thème « Système » (façon Solo Leveling) ===== */

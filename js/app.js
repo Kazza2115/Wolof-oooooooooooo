@@ -163,10 +163,16 @@
   const ttsAvailable = "speechSynthesis" in window;
   // Enregistrements de locuteurs natifs (voir js/audio-map.js).
   const nativeAudio = typeof AUDIO !== "undefined" ? AUDIO : {};
+  const audioIndex = {};
+  for (const [k, v] of Object.entries(nativeAudio)) audioIndex[normalize(k)] = v;
   let currentClip = null;
 
+  function audioFor(item) {
+    return nativeAudio[item.wo] || audioIndex[normalize(item.wo)] || null;
+  }
+
   function hasAudio(item) {
-    return Boolean(nativeAudio[item.wo]) || ttsAvailable;
+    return Boolean(audioFor(item)) || ttsAvailable;
   }
 
   function speakTTS(item) {
@@ -187,7 +193,7 @@
   function speak(item) {
     // Priorité au vrai accent wolof : enregistrement natif s'il existe,
     // synthèse vocale approximative sinon.
-    const file = nativeAudio[item.wo];
+    const file = audioFor(item);
     if (!file) { speakTTS(item); return; }
     if (currentClip) currentClip.pause();
     if (ttsAvailable) window.speechSynthesis.cancel();
@@ -233,8 +239,24 @@
   /* ---------- Génération des exercices ---------- */
 
   function lessonItems(unit, lessonIdx) {
+    if (unit.split) {
+      const start = unit.split.slice(0, lessonIdx).reduce((a, n) => a + n, 0);
+      return unit.items.slice(start, start + unit.split[lessonIdx]);
+    }
     const size = Math.ceil(unit.items.length / LESSONS_PER_UNIT);
     return unit.items.slice(lessonIdx * size, (lessonIdx + 1) * size);
+  }
+
+  /* Mélange en évitant deux exercices de suite sur le même mot. */
+  function spreadShuffle(arr, key) {
+    const a = shuffle(arr);
+    for (let i = 1; i < a.length; i++) {
+      if (key(a[i]) === key(a[i - 1])) {
+        const j = a.findIndex((x, k) => k > i && key(x) !== key(a[i - 1]));
+        if (j > 0) [a[i], a[j]] = [a[j], a[i]];
+      }
+    }
+    return a;
   }
 
   /* Fabrique un exercice d'un type donné, avec replis pour les mots isolés. */
@@ -255,7 +277,7 @@
   /* Examen d'unité : questions exigeantes tirées de toute l'unité. */
   function buildExamExercises(unit) {
     const pool = unit.items;
-    const seq = ["choice", "choiceFr", "spelling", "listen", "gap", "build", "type", "truefalse"];
+    const seq = shuffle(["choice", "choiceFr", "spelling", "listen", "gap", "build", "type", "truefalse"]);
     const picked = [];
     while (picked.length < EXAM_QUESTIONS) picked.push(...shuffle(pool));
     return picked.slice(0, EXAM_QUESTIONS).map((item, i) => makeVaried(item, pool, seq[i % seq.length]));
@@ -272,19 +294,21 @@
     }
 
     // 2. Reconnaissance rapide (wolof -> français, avec audio).
-    for (const item of items) {
+    for (const item of shuffle(items)) {
       exercises.push({ type: "choice", direction: "wo2fr", item, pool });
     }
 
-    // 3. Exercices variés : la rotation démarre à un endroit différent selon
-    // la leçon, pour que chaque leçon ait sa propre combinaison.
-    const variedTypes = ["spelling", "choiceFr", "listen", "gap", "build", "truefalse", "type"];
-    let t = lessonIdx * 3;
+    // 3. Exercices variés : types et ordre tirés au sort à chaque session,
+    // sans jamais deux exercices de suite sur le même mot.
+    const variedTypes = shuffle(["spelling", "choiceFr", "listen", "gap", "build", "truefalse", "type"]);
+    let t = 0;
+    const varied = [];
     for (const item of shuffle(items)) {
       for (let k = 0; k < 2; k++) {
-        exercises.push(makeVaried(item, pool, variedTypes[t++ % variedTypes.length]));
+        varied.push(makeVaried(item, pool, variedTypes[t++ % variedTypes.length]));
       }
     }
+    exercises.push(...spreadShuffle(varied, (ex) => ex.item.wo));
 
     // 4. Final : associer les paires (complétées avec des mots de l'unité si besoin).
     const pairItems = items.slice(0, 5);
@@ -426,6 +450,7 @@
       statLine("Meilleur combo", "⚡ x" + u.stats.bestCombo) +
       statLine("Précision", accuracy + " %") +
       statLine("Leçons terminées", doneCount + " / " + UNITS.length * LESSONS_PER_UNIT) +
+      statLine("Conversations réussies", "💬 " + (u.stats.convos || 0)) +
       statLine("Série de jours", "🔥 " + u.streak) +
       `<div class="system-label" style="margin-top:18px">Classement de cet appareil</div>` +
       `<div class="board">${board}</div>` +
@@ -550,6 +575,17 @@
     });
   }
 
+  /* Unités dont toutes les leçons sont terminées : leurs mots sont
+   * considérés comme appris (réserve du générateur de conversations). */
+  function learnedUnits() {
+    return UNITS.filter((unit) => {
+      for (let i = 0; i < LESSONS_PER_UNIT; i++) {
+        if (!isLessonDone(unit.id, i)) return false;
+      }
+      return true;
+    });
+  }
+
   /* Unités accessibles (pour les modes chaîne et conversation). */
   function unlockedUnits() {
     const u = user();
@@ -647,7 +683,10 @@
     const cands = pool.filter((i) => session.mastery.get(i.wo) === minM);
     const item = cands[Math.floor(Math.random() * cands.length)];
     session.lastWo = item.wo;
-    renderExercise(makeVaried(item, session.unit.items, DRILL_TYPES[session.drillCount++ % DRILL_TYPES.length]));
+    let types = DRILL_TYPES.filter((x) => x !== session.lastType);
+    const type = types[Math.floor(Math.random() * types.length)];
+    session.lastType = type;
+    renderExercise(makeVaried(item, session.unit.items, type));
   }
 
   function nextExercise() {
@@ -1207,21 +1246,74 @@
 
   let convo = null;
 
+  /* Génère une conversation aléatoire à partir des briques dont l'unité
+   * est déjà apprise (toutes les leçons terminées). */
+  function generateConvo(hard) {
+    const learned = new Set(learnedUnits().map((x) => x.id));
+    const blocks = CONVO_BLOCKS.filter((b) => learned.has(b.req));
+    const greets = blocks.filter((b) => b.tag === "greet");
+    const byes = blocks.filter((b) => b.tag === "bye");
+    const middles = shuffle(blocks.filter((b) => !b.tag));
+
+    const picked = [];
+    if (greets.length) picked.push(greets[Math.floor(Math.random() * greets.length)]);
+    const targetTurns = 3 + Math.floor(Math.random() * 2); // 3-4 tours au milieu
+    let count = 0;
+    for (const b of middles) {
+      if (count >= targetTurns) break;
+      picked.push(b);
+      count += b.turns.length;
+    }
+    if (byes.length) picked.push(byes[Math.floor(Math.random() * byes.length)]);
+
+    // Réponses possibles de toute la réserve, pour fabriquer les pièges.
+    const allReplies = CONVO_BLOCKS.flatMap((b) => b.turns.flatMap((t) => t.replies.map((r) => r.wo)));
+
+    const name = NPC_NAMES[Math.floor(Math.random() * NPC_NAMES.length)];
+    const turns = [];
+    for (const b of picked) {
+      for (const t of b.turns) {
+        const reply = t.replies[Math.floor(Math.random() * t.replies.length)];
+        const mode = hard ? "type" : (Math.random() < 0.5 ? "choice" : "build");
+        let decoys = null;
+        if (mode === "choice") {
+          decoys = shuffle([...new Set(allReplies.filter((w) => normalize(w) !== normalize(reply.wo)))]).slice(0, 2);
+        }
+        turns.push({ npc: t.npc, reply, task: reply.task, mode, decoys });
+      }
+    }
+    return {
+      emoji: hard ? "🔥" : "🎲",
+      title: hard ? "Conversation difficile" : "Conversation",
+      npcName: name,
+      intro: CONVO_INTROS[Math.floor(Math.random() * CONVO_INTROS.length)].replace("{name}", name),
+      turns,
+      hard
+    };
+  }
+
   function renderConvoPicker() {
     const u = user();
     const zone = $("convo-list");
     zone.innerHTML = "";
-    for (const c of CONVERSATIONS) {
-      const unit = UNITS.find((x) => x.id === c.unit);
-      const unlocked = Boolean(u.exams[c.unit]);
-      const done = Boolean(u.convos[c.id]);
+    const unlocked = Boolean(u.exams["salutations"]);
+    const learned = learnedUnits().length;
+    const poolSize = CONVO_BLOCKS.filter((b) => learnedUnits().some((x) => x.id === b.req)).length;
+
+    const cards = [
+      { hard: false, emoji: "🎲", title: "Conversation aléatoire",
+        sub: `Un dialogue tiré au sort avec tes mots appris — jamais deux fois le même. ${poolSize} scènes disponibles (${learned} unité${learned > 1 ? "s" : ""} apprise${learned > 1 ? "s" : ""}).` },
+      { hard: true, emoji: "🔥", title: "Mode difficile",
+        sub: "Le même dialogue aléatoire, mais toutes tes réponses s'écrivent au clavier, sans propositions." }
+    ];
+    for (const c of cards) {
       const row = el("button", "picker-row" + (unlocked ? "" : " locked"));
       row.type = "button";
       row.innerHTML =
-        `<span class="mode-emoji">${done ? "👑" : unlocked ? c.emoji : "🔒"}</span>` +
+        `<span class="mode-emoji">${unlocked ? c.emoji : "🔒"}</span>` +
         `<span class="mode-info"><b>${c.title}</b>` +
-        `<small>${unlocked ? c.intro : `Réussis l'examen « ${unit.title} » pour débloquer`}</small></span>`;
-      if (unlocked) row.addEventListener("click", () => startConvo(c));
+        `<small>${unlocked ? c.sub : "Réussis l'examen « Salutations » pour débloquer les conversations"}</small></span>`;
+      if (unlocked) row.addEventListener("click", () => startConvo(generateConvo(c.hard)));
       else row.disabled = true;
       zone.appendChild(row);
     }
@@ -1313,6 +1405,59 @@
         list.appendChild(btn);
       });
       zone.appendChild(list);
+
+    } else if (t.mode === "type") {
+      // Mode difficile : on écrit la réponse soi-même.
+      const input = el("textarea", "type-input");
+      input.rows = 2;
+      input.placeholder = "Écris ta réponse en wolof…";
+      const chars = el("div", "special-chars");
+      ["à", "é", "ë", "ó", "ñ", "Ñ"].forEach((ch) => {
+        const b = el("button", "special-char", ch);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          const { selectionStart: st, selectionEnd: en } = input;
+          input.setRangeText(ch, st, en, "end");
+          input.focus();
+          input.dispatchEvent(new Event("input"));
+        });
+        chars.appendChild(b);
+      });
+      const send = el("button", "btn btn-primary convo-send", "Envoyer");
+      send.type = "button";
+      send.disabled = true;
+      input.addEventListener("input", () => { send.disabled = input.value.trim() === ""; });
+      const hint = el("p", "hint hidden");
+      let attempts = 0;
+
+      send.addEventListener("click", () => {
+        const given = input.value;
+        const accepted = [t.reply.wo, ...(t.reply.alt || [])];
+        const okExact = accepted.some((a) => normalize(a) === normalize(given));
+        const okLoose = accepted.some((a) => stripAccents(a) === stripAccents(given));
+        if (okExact || okLoose) {
+          convoSuccess(t);
+          return;
+        }
+        convo.turnFailed = true;
+        attempts++;
+        input.classList.add("shake");
+        setTimeout(() => input.classList.remove("shake"), 450);
+        if (attempts >= 2) {
+          hint.innerHTML = `💡 La réponse attendue : <b>${escapeHtml(t.reply.wo)}</b> — recopie-la pour continuer.`;
+          hint.classList.remove("hidden");
+        } else {
+          hint.innerHTML = "💡 Pas tout à fait… essaie encore !";
+          hint.classList.remove("hidden");
+        }
+      });
+
+      zone.appendChild(input);
+      zone.appendChild(chars);
+      zone.appendChild(hint);
+      zone.appendChild(send);
+      input.focus();
+
     } else {
       // Construction de la réponse avec une banque de mots.
       const answerWords = t.reply.wo.replace(/[?!.,]/g, "").trim().split(/\s+/);
@@ -1378,9 +1523,8 @@
   function finishConvo() {
     const u = user();
     const rankBefore = rankFor(u.xp);
-    const firstTime = !u.convos[convo.c.id];
-    u.convos[convo.c.id] = true;
-    const earned = convo.points + (firstTime ? CONVO_BONUS : 0);
+    u.stats.convos = (u.stats.convos || 0) + 1;
+    const earned = convo.points + CONVO_BONUS;
     u.xp += earned;
     updateStreak();
     saveDB();
@@ -1391,18 +1535,25 @@
     card.innerHTML =
       `<div class="big-emoji">💬</div>` +
       `<h1>Conversation réussie !</h1>` +
-      `<p>${convo.c.emoji} ${convo.c.title}` +
+      `<p>${convo.c.emoji} ${convo.c.title} avec ${convo.c.npcName}` +
       (convo.firstTries === total ? ` · <b class="perfect">SANS FAUTE</b>` : "") + `</p>` +
       `<div class="results-badges">` +
       `  <div class="badge xp"><div class="badge-title">Points gagnés</div>⚡ ${earned}</div>` +
       `  <div class="badge acc"><div class="badge-title">Du premier coup</div>🎯 ${convo.firstTries}/${total}</div>` +
-      `  <div class="badge"><div class="badge-title">Série</div>🔥 ${u.streak} j</div>` +
+      `  <div class="badge"><div class="badge-title">Dialogues finis</div>💬 ${u.stats.convos}</div>` +
       `</div>` +
-      `<button id="btn-results-home" class="btn btn-primary">Continuer</button>`;
+      `<div class="results-again">` +
+      `  <button id="btn-convo-again" class="btn btn-ghost">🎲 Encore un dialogue</button>` +
+      `  <button id="btn-results-home" class="btn btn-primary">Continuer</button>` +
+      `</div>`;
     card.querySelector("#btn-results-home").addEventListener("click", () => {
       renderHome();
       showScreen("home");
       if (rankAfter.key !== rankBefore.key) showRankUp(rankAfter);
+    });
+    card.querySelector("#btn-convo-again").addEventListener("click", () => {
+      if (rankAfter.key !== rankBefore.key) showRankUp(rankAfter);
+      startConvo(generateConvo(convo.c.hard));
     });
     showScreen("results");
   }
