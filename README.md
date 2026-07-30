@@ -12,6 +12,12 @@ Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** 
 - **Fenêtre de statut** : rang, progression vers le rang suivant, statistiques (bonnes réponses, meilleur combo, précision, série de jours) et classement des chasseurs de l'appareil.
 - **Code de sauvegarde** : depuis la fenêtre de statut, copie un code et importe-le sur un autre appareil pour retrouver ta progression (le site n'a pas de serveur : les données sont stockées dans le navigateur).
 
+## 🎮 Trois façons d'apprendre
+
+- **📚 Parcours de leçons** : le mode principal, avec des **examens obligatoires** — pour débloquer une nouvelle unité, il faut réussir l'examen de l'unité précédente (12 questions difficiles, 3 erreurs maximum, pas de bouton « Passer »).
+- **🔁 Apprentissage en chaîne** : chaque mot de l'unité doit être réussi plusieurs fois d'affilée pour être maîtrisé ; une seule erreur et son compteur repart à zéro. On répète jusqu'à ce que ça rentre totalement.
+- **💬 Conversation** : de vrais dialogues audio (rencontre dans la rue, faire connaissance, marchandage au marché, repas en famille) où l'on apprend à formuler ses réponses en wolof — en QCM ou en construisant la phrase mot à mot. Chaque conversation se débloque en réussissant l'examen de l'unité correspondante.
+
 ## ✨ Fonctionnalités
 
 - **Parcours de leçons** : 7 unités thématiques (salutations, se présenter, nombres, famille, nourriture, verbes, phrases utiles), chacune découpée en 3 leçons qui se débloquent au fur et à mesure.

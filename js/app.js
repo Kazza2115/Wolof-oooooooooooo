@@ -17,6 +17,8 @@
       streak: 0,
       lastDay: null,
       done: {},
+      exams: {},   // examens d'unité réussis
+      convos: {},  // conversations terminées
       stats: { correct: 0, wrong: 0, bestCombo: 0, lessons: 0 }
     };
   }
@@ -26,7 +28,14 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const db = JSON.parse(raw);
-        if (db && db.users) return db;
+        if (db && db.users) {
+          // Migration des comptes créés avant les examens et conversations.
+          for (const u of Object.values(db.users)) {
+            u.exams = u.exams || {};
+            u.convos = u.convos || {};
+          }
+          return db;
+        }
       }
     } catch (e) { /* stockage indisponible ou corrompu : on repart de zéro */ }
     return { currentUser: null, users: {} };
@@ -167,7 +176,8 @@
     // main pour qu'une voix française reproduise au mieux la prononciation
     // wolof traditionnelle (voyelles longues, consonnes appuyées, « x »
     // guttural rendu par le r français…).
-    const text = item.tts || item.phon.replace(/\(.*?\)/g, "").replace(/-/g, "");
+    const text = item.tts || (item.phon ? item.phon.replace(/\(.*?\)/g, "").replace(/-/g, "") : null);
+    if (!text) return;
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "fr-FR";
     utter.rate = 0.8;
@@ -227,6 +237,30 @@
     return unit.items.slice(lessonIdx * size, (lessonIdx + 1) * size);
   }
 
+  /* Fabrique un exercice d'un type donné, avec replis pour les mots isolés. */
+  function makeVaried(item, pool, type) {
+    const multiWord = item.wo.trim().split(/\s+/).length >= 2;
+    if (type === "build" && !multiWord) type = "type";
+    if (type === "gap" && !multiWord) type = "truefalse";
+    if (type === "choice") return { type: "choice", direction: "wo2fr", item, pool };
+    if (type === "choiceFr") return { type: "choice", direction: "fr2wo", item, pool };
+    if (type === "truefalse") {
+      const isTrue = Math.random() < 0.5;
+      const claim = isTrue ? item.fr : pickOthers(pool, item, 1, (it) => it.fr)[0].fr;
+      return { type: "truefalse", item, claim, isTrue, pool };
+    }
+    return { type, item, pool };
+  }
+
+  /* Examen d'unité : questions exigeantes tirées de toute l'unité. */
+  function buildExamExercises(unit) {
+    const pool = unit.items;
+    const seq = ["choice", "choiceFr", "spelling", "listen", "gap", "build", "type", "truefalse"];
+    const picked = [];
+    while (picked.length < EXAM_QUESTIONS) picked.push(...shuffle(pool));
+    return picked.slice(0, EXAM_QUESTIONS).map((item, i) => makeVaried(item, pool, seq[i % seq.length]));
+  }
+
   function buildExercises(unit, lessonIdx) {
     const items = lessonItems(unit, lessonIdx);
     const pool = unit.items;
@@ -248,19 +282,7 @@
     let t = lessonIdx * 3;
     for (const item of shuffle(items)) {
       for (let k = 0; k < 2; k++) {
-        let type = variedTypes[t++ % variedTypes.length];
-        const multiWord = item.wo.trim().split(/\s+/).length >= 2;
-        if (type === "build" && !multiWord) type = "type";
-        if (type === "gap" && !multiWord) type = "truefalse";
-        if (type === "choiceFr") {
-          exercises.push({ type: "choice", direction: "fr2wo", item, pool });
-        } else if (type === "truefalse") {
-          const isTrue = Math.random() < 0.5;
-          const claim = isTrue ? item.fr : pickOthers(pool, item, 1, (it) => it.fr)[0].fr;
-          exercises.push({ type: "truefalse", item, claim, isTrue, pool });
-        } else {
-          exercises.push({ type, item, pool });
-        }
+        exercises.push(makeVaried(item, pool, variedTypes[t++ % variedTypes.length]));
       }
     }
 
@@ -283,7 +305,10 @@
     home: $("screen-home"),
     status: $("screen-status"),
     lesson: $("screen-lesson"),
-    results: $("screen-results")
+    results: $("screen-results"),
+    drillPicker: $("screen-drill-picker"),
+    convoPicker: $("screen-convo-picker"),
+    convo: $("screen-convo")
   };
 
   function showScreen(name) {
@@ -470,7 +495,8 @@
 
     const path = $("path");
     path.innerHTML = "";
-    let previousDone = true; // la toute première leçon est débloquée
+    // Une unité ne se débloque que si l'EXAMEN de l'unité précédente est réussi.
+    let unitUnlocked = true;
 
     UNITS.forEach((unit) => {
       const unitNode = el("section", "unit");
@@ -482,9 +508,12 @@
       unitNode.appendChild(header);
 
       const lessons = el("div", "lessons");
+      let allDone = true;
+      let prevLessonDone = true;
       for (let i = 0; i < LESSONS_PER_UNIT; i++) {
         const done = isLessonDone(unit.id, i);
-        const unlocked = previousDone || done;
+        if (!done) allDone = false;
+        const unlocked = done || (unitUnlocked && prevLessonDone);
         const bubble = el("button", "lesson-bubble" + (done ? " done" : "") + (unlocked ? "" : " locked"));
         bubble.type = "button";
         bubble.innerHTML =
@@ -496,11 +525,41 @@
           bubble.disabled = true;
         }
         lessons.appendChild(bubble);
-        previousDone = done;
+        prevLessonDone = done;
       }
+
+      // Bulle d'examen : obligatoire pour débloquer l'unité suivante.
+      const passed = Boolean(u.exams[unit.id]);
+      const examOpen = passed || (unitUnlocked && allDone);
+      const examBubble = el("button",
+        "lesson-bubble exam" + (passed ? " done" : "") + (examOpen ? "" : " locked"));
+      examBubble.type = "button";
+      examBubble.innerHTML =
+        (passed ? "🏆" : examOpen ? "🎓" : "🔒") +
+        `<span class="lesson-label">Examen</span>`;
+      if (examOpen) {
+        examBubble.addEventListener("click", () => startExam(unit));
+      } else {
+        examBubble.disabled = true;
+      }
+      lessons.appendChild(examBubble);
+
       unitNode.appendChild(lessons);
       path.appendChild(unitNode);
+      unitUnlocked = passed;
     });
+  }
+
+  /* Unités accessibles (pour les modes chaîne et conversation). */
+  function unlockedUnits() {
+    const u = user();
+    const out = [];
+    let open = true;
+    for (const unit of UNITS) {
+      if (open) out.push(unit);
+      open = Boolean(u.exams[unit.id]);
+    }
+    return out;
   }
 
   /* ---------- Déroulement d'une leçon ---------- */
@@ -509,13 +568,11 @@
   // Décrit l'exercice affiché : { check() -> {ok, correct, note}, reveal() }
   let current = null;
 
-  function startLesson(unit, lessonIdx) {
-    session = {
+  function baseSession(mode, unit) {
+    return {
+      mode,
       unit,
-      lessonIdx,
-      queue: buildExercises(unit, lessonIdx),
       idx: 0,
-      hearts: 5,
       correct: 0,
       answered: 0,
       combo: 0,
@@ -524,27 +581,81 @@
       perfect: true,
       retried: new Set()
     };
+  }
+
+  function startLesson(unit, lessonIdx) {
+    session = { ...baseSession("lesson", unit), lessonIdx, hearts: 5, queue: buildExercises(unit, lessonIdx) };
+    showScreen("lesson");
+    nextExercise();
+  }
+
+  function startExam(unit) {
+    session = { ...baseSession("exam", unit), hearts: EXAM_HEARTS, queue: buildExamExercises(unit) };
+    showScreen("lesson");
+    nextExercise();
+  }
+
+  function startDrill(unit) {
+    session = {
+      ...baseSession("drill", unit),
+      hearts: 0,
+      queue: [],
+      mastery: new Map(unit.items.map((i) => [i.wo, 0])),
+      lastWo: null,
+      drillCount: 0
+    };
     showScreen("lesson");
     nextExercise();
   }
 
   function updateLessonBar() {
-    const total = session.queue.length;
-    $("lesson-progress").style.width = Math.round((session.idx / total) * 100) + "%";
+    let pct;
+    if (session.mode === "drill") {
+      const total = session.unit.items.length * MASTERY_TARGET;
+      const got = [...session.mastery.values()].reduce((a, m) => a + Math.min(m, MASTERY_TARGET), 0);
+      pct = Math.round((got / total) * 100);
+    } else {
+      pct = Math.round((session.idx / session.queue.length) * 100);
+    }
+    $("lesson-progress").style.width = pct + "%";
+    $("hearts").classList.toggle("hidden", session.mode === "drill");
     $("hearts-count").textContent = session.hearts;
     const tag = $("combo-tag");
     tag.classList.toggle("hidden", session.combo < 2);
     $("combo-count").textContent = session.combo;
   }
 
-  function nextExercise() {
-    if (session.idx >= session.queue.length) { finishLesson(); return; }
-    updateLessonBar();
-    resetFeedback();
-    const ex = session.queue[session.idx];
+  function renderExercise(ex) {
+    session.currentEx = ex;
     const zone = $("exercise");
     zone.innerHTML = "";
     RENDERERS[ex.type](zone, ex);
+  }
+
+  /* Mode chaîne : choisit le mot le moins maîtrisé (jamais deux fois de
+   * suite si possible) et varie le type d'exercice à chaque passage. */
+  const DRILL_TYPES = ["choice", "spelling", "choiceFr", "listen", "gap", "type"];
+
+  function nextDrillExercise() {
+    const remaining = session.unit.items.filter((i) => session.mastery.get(i.wo) < MASTERY_TARGET);
+    if (!remaining.length) { finishLesson(); return; }
+    updateLessonBar();
+    resetFeedback();
+    let pool = remaining.filter((i) => i.wo !== session.lastWo);
+    if (!pool.length) pool = remaining;
+    const minM = Math.min(...pool.map((i) => session.mastery.get(i.wo)));
+    const cands = pool.filter((i) => session.mastery.get(i.wo) === minM);
+    const item = cands[Math.floor(Math.random() * cands.length)];
+    session.lastWo = item.wo;
+    renderExercise(makeVaried(item, session.unit.items, DRILL_TYPES[session.drillCount++ % DRILL_TYPES.length]));
+  }
+
+  function nextExercise() {
+    if (session.mode === "drill") { nextDrillExercise(); return; }
+    if (session.idx >= session.queue.length) { finishLesson(); return; }
+    updateLessonBar();
+    resetFeedback();
+    renderExercise(session.queue[session.idx]);
   }
 
   function resetFeedback() {
@@ -553,7 +664,8 @@
     $("feedback-msg").innerHTML = "";
     $("btn-check").classList.remove("hidden");
     $("btn-check").disabled = true;
-    $("btn-skip").classList.remove("hidden");
+    // Pas de « Passer » à l'examen : chaque question compte.
+    $("btn-skip").classList.toggle("hidden", Boolean(session && session.mode === "exam"));
     $("btn-continue").classList.add("hidden");
   }
 
@@ -592,31 +704,55 @@
       const bonus = COMBO_BONUS(session.combo);
       const gained = XP_PER_CORRECT + bonus;
       session.points += gained;
+      let masteryNote = "";
+      if (session.mode === "drill" && session.currentEx.item) {
+        const wo = session.currentEx.item.wo;
+        const m = session.mastery.get(wo) + 1;
+        session.mastery.set(wo, m);
+        masteryNote = m >= MASTERY_TARGET
+          ? `🔗 « ${wo} » est maîtrisé !`
+          : `🔗 Maîtrise de « ${wo} » : ${m}/${MASTERY_TARGET}`;
+      }
       updateLessonBar();
       const comboNote = bonus
         ? `⚡ +${gained} pts — COMBO x${session.combo} !`
         : `⚡ +${gained} pts`;
-      showFeedback(true, note ? correct : "", [comboNote, note].filter(Boolean).join(" · "));
+      showFeedback(true, note ? correct : "", [comboNote, masteryNote, note].filter(Boolean).join(" · "));
     } else {
       session.combo = 0;
       session.perfect = false;
-      session.hearts--;
       u.stats.wrong++;
+      if (session.mode === "drill") {
+        // La chaîne se brise : le compteur du mot repart à zéro.
+        if (session.currentEx.item) session.mastery.set(session.currentEx.item.wo, 0);
+        updateLessonBar();
+        showFeedback(false, correct, "💥 La chaîne se brise : ce mot repart à zéro !");
+        saveDB();
+        return;
+      }
+      session.hearts--;
       updateLessonBar();
       showFeedback(false, correct, note);
-      // On reposera une fois l'exercice raté en fin de leçon.
-      const exKey = session.idx;
-      if (!session.retried.has(exKey)) {
-        session.retried.add(exKey);
-        session.queue.push({ ...session.queue[session.idx] });
+      if (session.mode === "lesson") {
+        // On reposera une fois l'exercice raté en fin de leçon.
+        const exKey = session.idx;
+        if (!session.retried.has(exKey)) {
+          session.retried.add(exKey);
+          session.queue.push({ ...session.queue[session.idx] });
+        }
       }
       if (session.hearts <= 0) {
         saveDB();
-        $("btn-continue").textContent = "Réessayer la leçon";
+        const isExam = session.mode === "exam";
+        $("feedback-msg").innerHTML = isExam
+          ? `❌ Examen échoué…<small>Bonne réponse : <b>${correct}</b></small><small>Révise l'unité puis retente ta chance !</small>`
+          : $("feedback-msg").innerHTML;
+        $("btn-continue").textContent = isExam ? "Réessayer l'examen" : "Réessayer la leçon";
         $("btn-continue").onclick = () => {
           $("btn-continue").textContent = "Continuer";
           $("btn-continue").onclick = advance;
-          startLesson(session.unit, session.lessonIdx);
+          if (isExam) startExam(session.unit);
+          else startLesson(session.unit, session.lessonIdx);
         };
         return;
       }
@@ -645,22 +781,45 @@
   function finishLesson() {
     const u = user();
     const rankBefore = rankFor(u.xp);
-    let earned = session.points + LESSON_BONUS;
-    if (session.perfect) earned += PERFECT_BONUS;
     const accuracy = session.answered ? Math.round((session.correct / session.answered) * 100) : 100;
+    let earned = session.points;
+    let emoji, title, sub;
+
+    if (session.mode === "exam") {
+      const firstPass = !u.exams[session.unit.id];
+      u.exams[session.unit.id] = true;
+      if (firstPass) earned += EXAM_BONUS;
+      emoji = "🏆";
+      title = "Examen réussi !";
+      sub = `${session.unit.emoji} ${session.unit.title}` +
+        (firstPass ? ` · <b class="perfect">+${EXAM_BONUS} pts — unité suivante débloquée !</b>` : " · déjà validé");
+    } else if (session.mode === "drill") {
+      earned += LESSON_BONUS;
+      emoji = "🔗";
+      title = "Chaîne complète !";
+      sub = `${session.unit.emoji} ${session.unit.title} — les ${session.unit.items.length} mots sont rentrés !` +
+        (session.perfect ? ` · <b class="perfect">SANS CASSER LA CHAÎNE</b>` : "");
+    } else {
+      earned += LESSON_BONUS;
+      if (session.perfect) earned += PERFECT_BONUS;
+      markLessonDone(session.unit.id, session.lessonIdx);
+      u.stats.lessons++;
+      emoji = "🎉";
+      title = "Leçon terminée !";
+      sub = `${session.unit.emoji} ${session.unit.title} — Leçon ${session.lessonIdx + 1}` +
+        (session.perfect ? ` · <b class="perfect">SANS FAUTE +${PERFECT_BONUS}</b>` : "");
+    }
+
     u.xp += earned;
     updateStreak();
-    markLessonDone(session.unit.id, session.lessonIdx);
-    u.stats.lessons++;
     saveDB();
     const rankAfter = rankFor(u.xp);
 
     const card = $("results-card");
     card.innerHTML =
-      `<div class="big-emoji">🎉</div>` +
-      `<h1>Leçon terminée !</h1>` +
-      `<p>${session.unit.emoji} ${session.unit.title} — Leçon ${session.lessonIdx + 1}` +
-      (session.perfect ? ` · <b class="perfect">SANS FAUTE +${PERFECT_BONUS}</b>` : "") + `</p>` +
+      `<div class="big-emoji">${emoji}</div>` +
+      `<h1>${title}</h1>` +
+      `<p>${sub}</p>` +
       `<div class="results-badges">` +
       `  <div class="badge xp"><div class="badge-title">Points gagnés</div>⚡ ${earned}</div>` +
       `  <div class="badge combo"><div class="badge-title">Meilleur combo</div>🔗 x${session.maxCombo}</div>` +
@@ -1026,7 +1185,240 @@
     }
   };
 
+  /* ---------- Mode apprentissage en chaîne : choix de l'unité ---------- */
+
+  function renderDrillPicker() {
+    const zone = $("drill-units");
+    zone.innerHTML = "";
+    for (const unit of unlockedUnits()) {
+      const row = el("button", "picker-row");
+      row.type = "button";
+      row.innerHTML =
+        `<span class="mode-emoji">${unit.emoji}</span>` +
+        `<span class="mode-info"><b>${unit.title}</b>` +
+        `<small>${unit.items.length} mots × ${MASTERY_TARGET} réussites chacun</small></span>`;
+      row.addEventListener("click", () => startDrill(unit));
+      zone.appendChild(row);
+    }
+    showScreen("drillPicker");
+  }
+
+  /* ---------- Mode conversation ---------- */
+
+  let convo = null;
+
+  function renderConvoPicker() {
+    const u = user();
+    const zone = $("convo-list");
+    zone.innerHTML = "";
+    for (const c of CONVERSATIONS) {
+      const unit = UNITS.find((x) => x.id === c.unit);
+      const unlocked = Boolean(u.exams[c.unit]);
+      const done = Boolean(u.convos[c.id]);
+      const row = el("button", "picker-row" + (unlocked ? "" : " locked"));
+      row.type = "button";
+      row.innerHTML =
+        `<span class="mode-emoji">${done ? "👑" : unlocked ? c.emoji : "🔒"}</span>` +
+        `<span class="mode-info"><b>${c.title}</b>` +
+        `<small>${unlocked ? c.intro : `Réussis l'examen « ${unit.title} » pour débloquer`}</small></span>`;
+      if (unlocked) row.addEventListener("click", () => startConvo(c));
+      else row.disabled = true;
+      zone.appendChild(row);
+    }
+    showScreen("convoPicker");
+  }
+
+  function chatScrollDown() {
+    const log = $("chat-log");
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function addChatBubble(side, line, name) {
+    const row = el("div", "chat-row " + side);
+    const bubble = el("div", "chat-bubble");
+    bubble.innerHTML =
+      (name ? `<div class="chat-name">${name}</div>` : "") +
+      `<div class="chat-wo">${escapeHtml(line.wo)} <button type="button" class="chat-audio" title="Écouter">🔊</button></div>` +
+      `<div class="chat-fr hidden">${escapeHtml(line.fr)}</div>` +
+      `<div class="chat-hint">toucher pour la traduction</div>`;
+    bubble.addEventListener("click", (e) => {
+      if (e.target.classList.contains("chat-audio")) { speak(line); return; }
+      bubble.querySelector(".chat-fr").classList.toggle("hidden");
+      bubble.querySelector(".chat-hint").classList.add("hidden");
+    });
+    row.appendChild(bubble);
+    $("chat-log").appendChild(row);
+    chatScrollDown();
+  }
+
+  function startConvo(c) {
+    convo = { c, idx: 0, points: 0, turnFailed: false, firstTries: 0 };
+    $("convo-title").textContent = c.emoji;
+    const log = $("chat-log");
+    log.innerHTML = "";
+    log.appendChild(el("div", "chat-intro", `${c.emoji} <b>${c.title}</b><br>${c.intro}`));
+    showScreen("convo");
+    nextTurn();
+  }
+
+  function nextTurn() {
+    const turns = convo.c.turns;
+    $("convo-progress").style.width = Math.round((convo.idx / turns.length) * 100) + "%";
+    const t = turns[convo.idx];
+    if (!t) { finishConvo(); return; }
+    addChatBubble("npc", t.npc, convo.c.npcName);
+    speak(t.npc);
+    renderConvoResponse(t);
+  }
+
+  function convoSuccess(t) {
+    const u = user();
+    if (!convo.turnFailed) {
+      convo.firstTries++;
+      convo.points += XP_PER_CORRECT;
+      u.stats.correct++;
+    } else {
+      u.stats.wrong++;
+    }
+    convo.turnFailed = false;
+    saveDB();
+    $("convo-response").innerHTML = "";
+    addChatBubble("user", t.reply, null);
+    speak(t.reply);
+    convo.idx++;
+    setTimeout(nextTurn, 700);
+  }
+
+  function renderConvoResponse(t) {
+    const zone = $("convo-response");
+    zone.innerHTML = "";
+    zone.appendChild(el("div", "convo-task", `🎯 ${escapeHtml(t.task)}`));
+
+    if (t.mode === "choice") {
+      const options = shuffle([t.reply.wo, ...t.decoys]);
+      const list = el("div", "choices");
+      options.forEach((opt) => {
+        const btn = el("button", "choice", escapeHtml(opt));
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+          if (normalize(opt) === normalize(t.reply.wo)) {
+            btn.classList.add("correct");
+            convoSuccess(t);
+          } else {
+            convo.turnFailed = true;
+            btn.classList.add("wrong", "shake");
+            btn.disabled = true;
+          }
+        });
+        list.appendChild(btn);
+      });
+      zone.appendChild(list);
+    } else {
+      // Construction de la réponse avec une banque de mots.
+      const answerWords = t.reply.wo.replace(/[?!.,]/g, "").trim().split(/\s+/);
+      const extra = shuffle(DISTRACTOR_WORDS)
+        .filter((w) => !answerWords.map(normalize).includes(normalize(w)))
+        .slice(0, 3);
+      const bank = shuffle([...answerWords, ...extra]);
+
+      const answerZone = el("div", "build-answer");
+      const bankZone = el("div", "word-bank");
+      const send = el("button", "btn btn-primary convo-send", "Envoyer");
+      send.type = "button";
+      send.disabled = true;
+      const chosen = [];
+
+      function sync() {
+        answerZone.innerHTML = "";
+        chosen.forEach((entry, i) => {
+          const chip = el("button", "word-chip", entry.word);
+          chip.type = "button";
+          chip.addEventListener("click", () => {
+            chosen.splice(i, 1);
+            entry.chip.classList.remove("used");
+            sync();
+          });
+          answerZone.appendChild(chip);
+        });
+        send.disabled = chosen.length === 0;
+      }
+
+      bank.forEach((word) => {
+        const chip = el("button", "word-chip", word);
+        chip.type = "button";
+        chip.addEventListener("click", () => {
+          if (chip.classList.contains("used")) return;
+          chip.classList.add("used");
+          chosen.push({ word, chip });
+          sync();
+        });
+        bankZone.appendChild(chip);
+      });
+
+      send.addEventListener("click", () => {
+        const given = chosen.map((c) => c.word).join(" ");
+        if (normalize(given) === normalize(t.reply.wo)) {
+          convoSuccess(t);
+        } else {
+          convo.turnFailed = true;
+          answerZone.classList.add("shake");
+          setTimeout(() => answerZone.classList.remove("shake"), 450);
+          chosen.forEach((entry) => entry.chip.classList.remove("used"));
+          chosen.length = 0;
+          sync();
+        }
+      });
+
+      zone.appendChild(answerZone);
+      zone.appendChild(bankZone);
+      zone.appendChild(send);
+    }
+  }
+
+  function finishConvo() {
+    const u = user();
+    const rankBefore = rankFor(u.xp);
+    const firstTime = !u.convos[convo.c.id];
+    u.convos[convo.c.id] = true;
+    const earned = convo.points + (firstTime ? CONVO_BONUS : 0);
+    u.xp += earned;
+    updateStreak();
+    saveDB();
+    const rankAfter = rankFor(u.xp);
+    const total = convo.c.turns.length;
+
+    const card = $("results-card");
+    card.innerHTML =
+      `<div class="big-emoji">💬</div>` +
+      `<h1>Conversation réussie !</h1>` +
+      `<p>${convo.c.emoji} ${convo.c.title}` +
+      (convo.firstTries === total ? ` · <b class="perfect">SANS FAUTE</b>` : "") + `</p>` +
+      `<div class="results-badges">` +
+      `  <div class="badge xp"><div class="badge-title">Points gagnés</div>⚡ ${earned}</div>` +
+      `  <div class="badge acc"><div class="badge-title">Du premier coup</div>🎯 ${convo.firstTries}/${total}</div>` +
+      `  <div class="badge"><div class="badge-title">Série</div>🔥 ${u.streak} j</div>` +
+      `</div>` +
+      `<button id="btn-results-home" class="btn btn-primary">Continuer</button>`;
+    card.querySelector("#btn-results-home").addEventListener("click", () => {
+      renderHome();
+      showScreen("home");
+      if (rankAfter.key !== rankBefore.key) showRankUp(rankAfter);
+    });
+    showScreen("results");
+  }
+
   /* ---------- Événements globaux ---------- */
+
+  $("btn-mode-drill").addEventListener("click", renderDrillPicker);
+  $("btn-mode-convo").addEventListener("click", renderConvoPicker);
+  $("btn-drill-back").addEventListener("click", () => { renderHome(); showScreen("home"); });
+  $("btn-convo-back").addEventListener("click", () => { renderHome(); showScreen("home"); });
+  $("btn-convo-quit").addEventListener("click", () => {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (currentClip) currentClip.pause();
+    renderHome();
+    showScreen("home");
+  });
 
   $("btn-check").addEventListener("click", submitAnswer);
   $("btn-skip").addEventListener("click", skipExercise);
