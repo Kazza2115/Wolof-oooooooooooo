@@ -391,6 +391,70 @@ body {
 .badge.combo { border-color: #a78bfa; color: #7c3aed; }
 .perfect { color: var(--gold); }
 
+/* Carte de découverte d'un nouveau mot */
+.intro-card { text-align: center; padding-top: 12px; }
+.intro-card .prompt-card { justify-content: center; }
+.intro-word { font-size: 1.7rem; background: var(--green-light); border-color: var(--green); }
+.intro-translation {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 4px 0 16px;
+}
+.letter-notes {
+  text-align: left;
+  margin: 0 auto;
+  max-width: 420px;
+  padding: 14px 18px 14px 34px;
+  background: #fffbe6;
+  border: 2px solid var(--gold);
+  border-radius: var(--radius);
+  color: #8a6d00;
+  font-weight: 700;
+  font-size: .9rem;
+}
+.letter-notes li { margin: 4px 0; }
+
+/* Association de paires */
+.pairs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-content: start;
+}
+.pair-chip {
+  font-family: inherit;
+  font-size: .98rem;
+  font-weight: 700;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 3px 0 var(--line);
+  padding: 14px 10px;
+  cursor: pointer;
+  min-height: 58px;
+}
+.pair-chip.selected {
+  border-color: var(--blue);
+  box-shadow: 0 3px 0 var(--blue-dark);
+  background: #e8f6fe;
+  color: var(--blue-dark);
+}
+.pair-chip.matched {
+  border-color: var(--green);
+  box-shadow: 0 3px 0 var(--green-dark);
+  background: var(--green-light);
+  color: var(--green-dark);
+  opacity: .55;
+  cursor: default;
+}
+.pair-chip.shake { animation: shake .4s ease; border-color: var(--red); color: var(--red); }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
 /* ===== Thème « Système » (façon Solo Leveling) ===== */
 
 :root {

@@ -1,6 +1,12 @@
 /* ===== Jàng Wolof — contenu pédagogique =====
- * Chaque entrée : wo (wolof), fr (français), phon (guide de prononciation),
- * alt (autres réponses acceptées à l'écrit, facultatif).
+ * Chaque entrée :
+ *   wo   — écriture wolof officielle (orthographe CLAD)
+ *   fr   — traduction française
+ *   phon — guide de prononciation traditionnelle, lisible « à la française »
+ *          (voyelles doublées = longues ; kh = guttural comme la jota)
+ *   tts  — texte optimisé pour la synthèse vocale, pour que la voix
+ *          s'approche au mieux de la prononciation wolof réelle
+ *   alt  — autres réponses acceptées à l'écrit (facultatif)
  */
 
 const UNITS = [
@@ -11,15 +17,15 @@ const UNITS = [
     emoji: "👋",
     color: "#58cc02",
     items: [
-      { wo: "Salaam aleekum", fr: "Bonjour (que la paix soit sur toi)", phon: "sa-laam a-lé-koum", alt: ["Salam aleikum"] },
-      { wo: "Na nga def ?", fr: "Comment vas-tu ?", phon: "na n-ga def", alt: ["Nanga def ?"] },
-      { wo: "Maa ngi fi rekk", fr: "Je vais bien", phon: "maan-gui fi rek", alt: ["Mangi fi rekk"] },
-      { wo: "Jërëjëf", fr: "Merci", phon: "djeu-reu-djeuf" },
-      { wo: "Ba beneen yoon", fr: "Au revoir (à la prochaine fois)", phon: "ba be-nène yone" },
-      { wo: "Jàmm nga fanaane", fr: "Bonne nuit (as-tu passé la nuit en paix)", phon: "diam n-ga fa-naa-né" },
-      { wo: "Waaw", fr: "Oui", phon: "waaw" },
-      { wo: "Déedéet", fr: "Non", phon: "dé-dèt" },
-      { wo: "Baal ma", fr: "Pardon / Excuse-moi", phon: "baal ma" }
+      { wo: "Salaam aleekum", fr: "Bonjour (que la paix soit sur toi)", phon: "sa-laam a-léé-koum", tts: "salam alékoum", alt: ["Salam aleikum"] },
+      { wo: "Na nga def ?", fr: "Comment vas-tu ?", phon: "na-nga def", tts: "nanga def", alt: ["Nanga def ?"] },
+      { wo: "Maa ngi fi rekk", fr: "Je vais bien", phon: "maa-ngui fi rèkk", tts: "mangui fi rèk", alt: ["Mangi fi rekk"] },
+      { wo: "Jërëjëf", fr: "Merci", phon: "djeu-reu-djeuf", tts: "djeureudjeuf" },
+      { wo: "Ba beneen yoon", fr: "Au revoir (à la prochaine fois)", phon: "ba bé-néén yoon", tts: "ba bénène yone" },
+      { wo: "Jàmm nga fanaane", fr: "Bonne nuit (as-tu passé la nuit en paix)", phon: "djamm nga fa-naa-né", tts: "djame nga fanané" },
+      { wo: "Waaw", fr: "Oui", phon: "waaw", tts: "ouaou" },
+      { wo: "Déedéet", fr: "Non", phon: "déé-déét", tts: "dédéte" },
+      { wo: "Baal ma", fr: "Pardon / Excuse-moi", phon: "baal ma", tts: "bal ma" }
     ]
   },
   {
@@ -29,15 +35,15 @@ const UNITS = [
     emoji: "🙋",
     color: "#1cb0f6",
     items: [
-      { wo: "Naka nga tudd ?", fr: "Comment t'appelles-tu ?", phon: "na-ka n-ga toud", alt: ["Noo tudd ?"] },
-      { wo: "Maa ngi tudd Awa", fr: "Je m'appelle Awa", phon: "maan-gui toud a-wa" },
-      { wo: "Fan nga dëkk ?", fr: "Où habites-tu ?", phon: "fane n-ga deuk" },
-      { wo: "Dakar laa dëkk", fr: "J'habite à Dakar", phon: "da-kar laa deuk" },
-      { wo: "Fan nga joge ?", fr: "D'où viens-tu ?", phon: "fane n-ga djo-gué" },
-      { wo: "Senegaal laa joge", fr: "Je viens du Sénégal", phon: "sé-né-gaal laa djo-gué" },
-      { wo: "Dégg nga wolof ?", fr: "Comprends-tu le wolof ?", phon: "deug n-ga wo-lof" },
-      { wo: "Tuuti rekk", fr: "Un petit peu seulement", phon: "tou-ti rek" },
-      { wo: "Xarit", fr: "Ami / Amie", phon: "khar-it" }
+      { wo: "Naka nga tudd ?", fr: "Comment t'appelles-tu ?", phon: "na-ka nga toudd", tts: "naka nga toude", alt: ["Noo tudd ?"] },
+      { wo: "Maa ngi tudd Awa", fr: "Je m'appelle Awa", phon: "maa-ngui toudd A-wa", tts: "mangui toude awa" },
+      { wo: "Fan nga dëkk ?", fr: "Où habites-tu ?", phon: "fan nga deukk", tts: "fane nga deuk" },
+      { wo: "Dakar laa dëkk", fr: "J'habite à Dakar", phon: "da-kar laa deukk", tts: "dakar la deuk" },
+      { wo: "Fan nga joge ?", fr: "D'où viens-tu ?", phon: "fan nga djo-gé", tts: "fane nga djogué" },
+      { wo: "Senegaal laa joge", fr: "Je viens du Sénégal", phon: "sé-né-gaal laa djo-gé", tts: "sénégal la djogué" },
+      { wo: "Dégg nga wolof ?", fr: "Comprends-tu le wolof ?", phon: "dégg nga wo-lof", tts: "dègue nga wolof" },
+      { wo: "Tuuti rekk", fr: "Un petit peu seulement", phon: "tou-ti rèkk", tts: "touti rèk" },
+      { wo: "Xarit", fr: "Ami / Amie", phon: "kha-rit (kh guttural)", tts: "rarite" }
     ]
   },
   {
@@ -47,16 +53,16 @@ const UNITS = [
     emoji: "🔢",
     color: "#ce82ff",
     items: [
-      { wo: "Benn", fr: "Un (1)", phon: "bène" },
-      { wo: "Ñaar", fr: "Deux (2)", phon: "gnaar" },
-      { wo: "Ñett", fr: "Trois (3)", phon: "gnètt" },
-      { wo: "Ñeent", fr: "Quatre (4)", phon: "gnènte" },
-      { wo: "Juróom", fr: "Cinq (5)", phon: "djou-rome" },
-      { wo: "Juróom benn", fr: "Six (6)", phon: "djou-rome bène" },
-      { wo: "Juróom ñaar", fr: "Sept (7)", phon: "djou-rome gnaar" },
-      { wo: "Juróom ñett", fr: "Huit (8)", phon: "djou-rome gnètt" },
-      { wo: "Juróom ñeent", fr: "Neuf (9)", phon: "djou-rome gnènte" },
-      { wo: "Fukk", fr: "Dix (10)", phon: "fouk" }
+      { wo: "Benn", fr: "Un (1)", phon: "bènn", tts: "bène" },
+      { wo: "Ñaar", fr: "Deux (2)", phon: "gnaar", tts: "gnare" },
+      { wo: "Ñett", fr: "Trois (3)", phon: "gnètt", tts: "gnète" },
+      { wo: "Ñeent", fr: "Quatre (4)", phon: "gnéént", tts: "gnènte" },
+      { wo: "Juróom", fr: "Cinq (5)", phon: "djou-róom", tts: "djourome" },
+      { wo: "Juróom benn", fr: "Six (6)", phon: "djou-róom bènn", tts: "djourome bène" },
+      { wo: "Juróom ñaar", fr: "Sept (7)", phon: "djou-róom gnaar", tts: "djourome gnare" },
+      { wo: "Juróom ñett", fr: "Huit (8)", phon: "djou-róom gnètt", tts: "djourome gnète" },
+      { wo: "Juróom ñeent", fr: "Neuf (9)", phon: "djou-róom gnéént", tts: "djourome gnènte" },
+      { wo: "Fukk", fr: "Dix (10)", phon: "foukk", tts: "fouke" }
     ]
   },
   {
@@ -66,15 +72,15 @@ const UNITS = [
     emoji: "👪",
     color: "#ff9600",
     items: [
-      { wo: "Baay", fr: "Papa / Père", phon: "baay" },
-      { wo: "Yaay", fr: "Maman / Mère", phon: "yaay" },
-      { wo: "Mag", fr: "Grand frère ou grande sœur (aîné)", phon: "mag" },
-      { wo: "Rakk", fr: "Petit frère ou petite sœur (cadet)", phon: "rak" },
-      { wo: "Doom", fr: "Enfant (fils ou fille)", phon: "dome" },
-      { wo: "Maam", fr: "Grand-père ou grand-mère", phon: "maam" },
-      { wo: "Jabar", fr: "Épouse", phon: "dja-bar" },
-      { wo: "Jëkkër", fr: "Mari", phon: "djeuk-keur" },
-      { wo: "Sama waa kër", fr: "Ma famille (les gens de ma maison)", phon: "sa-ma waa keur" }
+      { wo: "Baay", fr: "Papa / Père", phon: "baay", tts: "baille" },
+      { wo: "Yaay", fr: "Maman / Mère", phon: "yaay", tts: "yaille" },
+      { wo: "Mag", fr: "Grand frère ou grande sœur (aîné)", phon: "mag", tts: "mague" },
+      { wo: "Rakk", fr: "Petit frère ou petite sœur (cadet)", phon: "rakk", tts: "rake" },
+      { wo: "Doom", fr: "Enfant (fils ou fille)", phon: "dóom", tts: "dome" },
+      { wo: "Maam", fr: "Grand-père ou grand-mère", phon: "maam", tts: "mame" },
+      { wo: "Jabar", fr: "Épouse", phon: "dja-bar", tts: "djabar" },
+      { wo: "Jëkkër", fr: "Mari", phon: "djeu-kkeur", tts: "djeukeur" },
+      { wo: "Sama waa kër", fr: "Ma famille (les gens de ma maison)", phon: "sa-ma waa keur", tts: "sama oua keur" }
     ]
   },
   {
@@ -84,16 +90,16 @@ const UNITS = [
     emoji: "🍚",
     color: "#ff4b4b",
     items: [
-      { wo: "Ndox", fr: "Eau", phon: "n-dokh" },
-      { wo: "Ceeb", fr: "Riz", phon: "tchèb" },
-      { wo: "Ceebu jën", fr: "Riz au poisson (plat national)", phon: "tchè-bou djène" },
-      { wo: "Jën", fr: "Poisson", phon: "djène" },
-      { wo: "Mburu", fr: "Pain", phon: "m-bou-rou" },
-      { wo: "Meew", fr: "Lait", phon: "méw" },
-      { wo: "Attaaya", fr: "Thé (à la menthe)", phon: "at-taa-ya" },
-      { wo: "Dama xiif", fr: "J'ai faim", phon: "da-ma khiif" },
-      { wo: "Dama mar", fr: "J'ai soif", phon: "da-ma mar" },
-      { wo: "Neex na !", fr: "C'est délicieux !", phon: "nèkh na" }
+      { wo: "Ndox", fr: "Eau", phon: "n-dokh (kh guttural)", tts: "ndor" },
+      { wo: "Ceeb", fr: "Riz", phon: "tchééb", tts: "tchèbe" },
+      { wo: "Ceebu jën", fr: "Riz au poisson (plat national)", phon: "tchéé-bou djeun", tts: "tchèbou djeune" },
+      { wo: "Jën", fr: "Poisson", phon: "djeun", tts: "djeune" },
+      { wo: "Mburu", fr: "Pain", phon: "m-bou-rou", tts: "mbourou" },
+      { wo: "Meew", fr: "Lait", phon: "mééw", tts: "méou" },
+      { wo: "Attaaya", fr: "Thé (à la menthe)", phon: "at-taa-ya", tts: "attaya" },
+      { wo: "Dama xiif", fr: "J'ai faim", phon: "da-ma khiif (kh guttural)", tts: "dama riif" },
+      { wo: "Dama mar", fr: "J'ai soif", phon: "da-ma mar", tts: "dama mar" },
+      { wo: "Neex na !", fr: "C'est délicieux !", phon: "néékh na (kh guttural)", tts: "nér na" }
     ]
   },
   {
@@ -103,16 +109,16 @@ const UNITS = [
     emoji: "🏃",
     color: "#2b70c9",
     items: [
-      { wo: "Dem", fr: "Aller / Partir", phon: "dème" },
-      { wo: "Ñëw", fr: "Venir", phon: "gneuw" },
-      { wo: "Lekk", fr: "Manger", phon: "lèk" },
-      { wo: "Naan", fr: "Boire", phon: "naan" },
-      { wo: "Nelaw", fr: "Dormir", phon: "né-law" },
-      { wo: "Liggéey", fr: "Travailler", phon: "lig-guèy" },
-      { wo: "Jàng", fr: "Apprendre / Étudier", phon: "diang" },
-      { wo: "Wax", fr: "Parler / Dire", phon: "wakh" },
-      { wo: "Bëgg", fr: "Vouloir / Aimer", phon: "beug" },
-      { wo: "Maa ngi dem", fr: "Je m'en vais", phon: "maan-gui dème" }
+      { wo: "Dem", fr: "Aller / Partir", phon: "dèm", tts: "dème" },
+      { wo: "Ñëw", fr: "Venir", phon: "gneuw", tts: "gneou" },
+      { wo: "Lekk", fr: "Manger", phon: "lèkk", tts: "lèke" },
+      { wo: "Naan", fr: "Boire", phon: "naan", tts: "nane" },
+      { wo: "Nelaw", fr: "Dormir", phon: "né-law", tts: "nélaou" },
+      { wo: "Liggéey", fr: "Travailler", phon: "lig-guééy", tts: "liguèye" },
+      { wo: "Jàng", fr: "Apprendre / Étudier", phon: "djang", tts: "djangue" },
+      { wo: "Wax", fr: "Parler / Dire", phon: "wakh (kh guttural)", tts: "ouar" },
+      { wo: "Bëgg", fr: "Vouloir / Aimer", phon: "beugg", tts: "beugue" },
+      { wo: "Maa ngi dem", fr: "Je m'en vais", phon: "maa-ngui dèm", tts: "mangui dème" }
     ]
   },
   {
@@ -122,18 +128,31 @@ const UNITS = [
     emoji: "💬",
     color: "#00cd9c",
     items: [
-      { wo: "Ñaata la ?", fr: "C'est combien ?", phon: "gnaa-ta la" },
-      { wo: "Dafa seer !", fr: "C'est cher !", phon: "da-fa sèr" },
-      { wo: "Wàññi ko tuuti", fr: "Baisse un peu le prix", phon: "wagn-gni ko tou-ti" },
-      { wo: "Fan la ... nekk ?", fr: "Où se trouve ... ?", phon: "fane la ... nèk" },
-      { wo: "Loolu lan la ?", fr: "Qu'est-ce que c'est ?", phon: "loo-lou lane la" },
-      { wo: "Amul solo", fr: "De rien / Pas de problème", phon: "a-moul so-lo" },
-      { wo: "Ndank ndank", fr: "Doucement / Petit à petit", phon: "n-dank n-dank" },
-      { wo: "Dëgg la", fr: "C'est vrai", phon: "deug la" },
-      { wo: "Xamuma", fr: "Je ne sais pas", phon: "kha-mou-ma" },
-      { wo: "Jàmm rekk", fr: "La paix seulement (tout va bien)", phon: "diam rek" }
+      { wo: "Ñaata la ?", fr: "C'est combien ?", phon: "gnaa-ta la", tts: "gnata la" },
+      { wo: "Dafa seer !", fr: "C'est cher !", phon: "da-fa séér", tts: "dafa sère" },
+      { wo: "Wàññi ko tuuti", fr: "Baisse un peu le prix", phon: "wa-gni ko tou-ti", tts: "ouagni ko touti" },
+      { wo: "Fan la ... nekk ?", fr: "Où se trouve ... ?", phon: "fan la ... nèkk", tts: "fane la nèk" },
+      { wo: "Loolu lan la ?", fr: "Qu'est-ce que c'est ?", phon: "lóo-lou lan la", tts: "loolou lane la" },
+      { wo: "Amul solo", fr: "De rien / Pas de problème", phon: "a-moul so-lo", tts: "amoul solo" },
+      { wo: "Ndank ndank", fr: "Doucement / Petit à petit", phon: "n-dank n-dank", tts: "ndanke ndanke" },
+      { wo: "Dëgg la", fr: "C'est vrai", phon: "deugg la", tts: "deugue la" },
+      { wo: "Xamuma", fr: "Je ne sais pas", phon: "kha-mou-ma (kh guttural)", tts: "ramouma" },
+      { wo: "Jàmm rekk", fr: "La paix seulement (tout va bien)", phon: "djamm rèkk", tts: "djame rèk" }
     ]
   }
+];
+
+/* Règles de lecture de l'orthographe wolof traditionnelle (CLAD), affichées
+ * sur les cartes de découverte quand la lettre apparaît dans le mot. */
+const LETTER_NOTES = [
+  [/x/, "le « x » se prononce comme un « kh » guttural, au fond de la gorge (comme la jota espagnole)"],
+  [/j/, "le « j » se prononce « dj », comme dans « Djolof »"],
+  [/c/, "le « c » se prononce « tch »"],
+  [/ñ/, "le « ñ » se prononce « gn », comme dans « igname »"],
+  [/ë/, "le « ë » se prononce comme le « e » de « je »"],
+  [/u/, "le « u » se prononce toujours « ou »"],
+  [/(aa|ee|éé|óo|oo|uu)/, "les voyelles doublées se prononcent longues, en les étirant"],
+  [/(kk|tt|pp|cc|gg|mm|nn|ww|ll|ññ)/, "les consonnes doublées se prononcent appuyées, avec force"]
 ];
 
 /* Mots wolof supplémentaires servant de pièges dans les banques de mots. */

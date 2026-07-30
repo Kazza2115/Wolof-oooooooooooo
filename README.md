@@ -15,13 +15,17 @@ Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** 
 ## ✨ Fonctionnalités
 
 - **Parcours de leçons** : 7 unités thématiques (salutations, se présenter, nombres, famille, nourriture, verbes, phrases utiles), chacune découpée en 3 leçons qui se débloquent au fur et à mesure.
-- **5 types d'exercices** :
+- **9 types d'exercices**, mélangés différemment d'une leçon à l'autre :
+  - ✨ **Carte de découverte** : le mot, sa prononciation traditionnelle et les règles de lecture des lettres wolof qu'il contient ;
   - 🔤 **Traduction en QCM** dans les deux sens (wolof → français et français → wolof) ;
   - ✍️ **Choix de la bonne orthographe** parmi des variantes proches (pièges sur ë, ñ, à, doubles lettres…) ;
   - 🧩 **Construction de phrase** à partir d'une banque de mots (avec mots pièges) ;
   - ⌨️ **Écriture au clavier** avec boutons pour les lettres spéciales du wolof (à, é, ë, ó, ñ) et tolérance intelligente : une réponse juste mais mal accentuée est acceptée avec un rappel de la bonne orthographe ;
-  - 🔊 **Écoute** : reconnaître la phrase entendue.
-- **Prononciation** : guide phonétique « à la française » affiché sous chaque phrase, et lecture audio via la synthèse vocale du navigateur.
+  - 🔊 **Écoute** : reconnaître la phrase entendue ;
+  - 🕳️ **Phrase à trou** : retrouver le mot manquant d'une phrase ;
+  - ⚖️ **Vrai ou faux** sur une traduction proposée ;
+  - 🔗 **Association de paires** wolof ↔ français en fin de leçon.
+- **Prononciation traditionnelle** : guide phonétique fidèle au wolof parlé (voyelles longues étirées, consonnes doublées appuyées, « x » guttural comme la jota, « j » = dj, « c » = tch, « ñ » = gn), règles de lecture affichées sur les cartes de découverte, et lecture audio dont le texte est réglé mot par mot pour que la voix de synthèse s'approche du wolof réel.
 - **Gamification** : XP, série de jours (🔥), 5 cœurs par leçon, couronnes sur les leçons terminées, écran de victoire avec précision.
 - **Répétition intelligente** : un exercice raté est automatiquement reposé en fin de leçon.
 - **Progression sauvegardée** dans le navigateur (localStorage) — aucun compte nécessaire.
