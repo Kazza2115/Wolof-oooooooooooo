@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jàng Wolof — Apprends le wolof en t'amusant</title>
+  <meta name="description" content="Application ludique pour apprendre le wolof : prononciation, orthographe, traduction et exercices interactifs.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ÉCRAN D'ACCUEIL : parcours des leçons -->
+  <main id="screen-home" class="screen">
+    <header class="topbar">
+      <div class="brand"><span class="mascot">🦁</span> Jàng Wolof</div>
+      <div class="stats">
+        <span class="stat" id="stat-streak" title="Jours d'affilée">🔥 <b>0</b></span>
+        <span class="stat" id="stat-xp" title="Points d'expérience">⭐ <b>0</b> XP</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Nanga def ? 👋</h1>
+      <p>Apprends le wolof pas à pas : prononciation, orthographe et traduction, une leçon à la fois.</p>
+    </section>
+
+    <section id="path" class="path" aria-label="Parcours des leçons"></section>
+
+    <footer class="home-footer">
+      <button id="btn-reset" class="btn btn-ghost btn-small">Réinitialiser ma progression</button>
+    </footer>
+  </main>
+
+  <!-- ÉCRAN DE LEÇON -->
+  <main id="screen-lesson" class="screen hidden">
+    <header class="lesson-topbar">
+      <button id="btn-quit" class="icon-btn" title="Quitter la leçon" aria-label="Quitter la leçon">✕</button>
+      <div class="progress-track" aria-hidden="true"><div id="lesson-progress" class="progress-fill"></div></div>
+      <div class="hearts" id="hearts" title="Cœurs restants">❤️ <b id="hearts-count">5</b></div>
+    </header>
+
+    <section id="exercise" class="exercise"></section>
+
+    <footer id="feedback-bar" class="feedback-bar">
+      <div id="feedback-msg" class="feedback-msg"></div>
+      <div class="feedback-actions">
+        <button id="btn-skip" class="btn btn-ghost">Passer</button>
+        <button id="btn-check" class="btn btn-primary" disabled>Vérifier</button>
+        <button id="btn-continue" class="btn btn-primary hidden">Continuer</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ÉCRAN DE FIN DE LEÇON -->
+  <main id="screen-results" class="screen hidden">
+    <section class="results-card" id="results-card"></section>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+# 🦁 Jàng Wolof — Apprends le wolof en t'amusant
+
+Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** (langue du Sénégal, de la Gambie et de la Mauritanie) depuis le français.
+
+## ✨ Fonctionnalités
+
+- **Parcours de leçons** : 7 unités thématiques (salutations, se présenter, nombres, famille, nourriture, verbes, phrases utiles), chacune découpée en 3 leçons qui se débloquent au fur et à mesure.
+- **5 types d'exercices** :
+  - 🔤 **Traduction en QCM** dans les deux sens (wolof → français et français → wolof) ;
+  - ✍️ **Choix de la bonne orthographe** parmi des variantes proches (pièges sur ë, ñ, à, doubles lettres…) ;
+  - 🧩 **Construction de phrase** à partir d'une banque de mots (avec mots pièges) ;
+  - ⌨️ **Écriture au clavier** avec boutons pour les lettres spéciales du wolof (à, é, ë, ó, ñ) et tolérance intelligente : une réponse juste mais mal accentuée est acceptée avec un rappel de la bonne orthographe ;
+  - 🔊 **Écoute** : reconnaître la phrase entendue.
+- **Prononciation** : guide phonétique « à la française » affiché sous chaque phrase, et lecture audio via la synthèse vocale du navigateur.
+- **Gamification** : XP, série de jours (🔥), 5 cœurs par leçon, couronnes sur les leçons terminées, écran de victoire avec précision.
+- **Répétition intelligente** : un exercice raté est automatiquement reposé en fin de leçon.
+- **Progression sauvegardée** dans le navigateur (localStorage) — aucun compte nécessaire.
+- **Raccourcis clavier** : touches 1–4 pour choisir une réponse, Entrée pour valider/continuer.
+
+## 🚀 Lancer l'application
+
+Aucune installation ni dépendance : c'est du HTML/CSS/JavaScript pur.
+
+```bash
+# Option 1 : ouvrir directement
+open index.html          # macOS
+xdg-open index.html      # Linux
+
+# Option 2 : petit serveur local
+python3 -m http.server 8000
+# puis ouvrir http://localhost:8000
+```
+
+## 🔊 À propos de la prononciation
+
+Aucune voix wolof n'existe dans les navigateurs. L'application lit donc le **guide phonétique** (écrit à la française, ex. « djeu-reu-djeuf » pour *jërëjëf*) avec une voix française : c'est une approximation utile pour démarrer. Le guide phonétique écrit reste affiché partout, même sans synthèse vocale.
+
+## 📁 Structure du projet
+
+```
+index.html      # Les 3 écrans (accueil, leçon, résultats)
+css/style.css   # Style type Duolingo (vert, boutons 3D, bulles de leçon)
+js/data.js      # Contenu pédagogique : unités, vocabulaire, phonétique
+js/app.js       # Moteur : génération d'exercices, correction, gamification
+```
+
+## ➕ Ajouter du contenu
+
+Ajoute simplement une entrée dans `js/data.js` :
+
+```js
+{ wo: "Teranga", fr: "Hospitalité", phon: "té-ran-ga" }
+```
+
+Les exercices (QCM, orthographe, écoute, écriture…) sont générés automatiquement à partir de chaque entrée. Tu peux aussi ajouter une unité complète en suivant le modèle existant.
+
+*Ndank ndank mooy jàpp golo ci ñaay* — petit à petit, on attrape le singe dans la brousse. 🐒
