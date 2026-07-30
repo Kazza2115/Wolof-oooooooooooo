@@ -156,11 +156,14 @@
   function speak(item) {
     if (!ttsAvailable) return;
     window.speechSynthesis.cancel();
-    // Aucune voix wolof n'existe dans les navigateurs : on lit le guide
-    // phonétique (écrit "à la française") avec une voix française.
-    const utter = new SpeechSynthesisUtterance(item.phon.replace(/-/g, " "));
+    // Aucune voix wolof n'existe dans les navigateurs : chaque mot a un
+    // texte `tts` réglé à la main pour qu'une voix française reproduise
+    // au mieux la prononciation wolof traditionnelle (voyelles longues,
+    // consonnes appuyées, « x » guttural rendu par le r français…).
+    const text = item.tts || item.phon.replace(/\(.*?\)/g, "").replace(/-/g, "");
+    const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "fr-FR";
-    utter.rate = 0.85;
+    utter.rate = 0.8;
     window.speechSynthesis.speak(utter);
   }
 
@@ -209,24 +212,46 @@
     const pool = unit.items;
     const exercises = [];
 
-    // Premier passage : découverte (wolof -> français, avec audio).
+    // 1. Cartes de découverte : le mot, sa prononciation, ses règles de lecture.
+    for (const item of items) {
+      exercises.push({ type: "intro", item });
+    }
+
+    // 2. Reconnaissance rapide (wolof -> français, avec audio).
     for (const item of items) {
       exercises.push({ type: "choice", direction: "wo2fr", item, pool });
     }
 
-    // Deuxième passage : exercices variés, plus exigeants.
-    const hardTypes = ["spelling", "choiceFr", "listen", "build", "type"];
-    let t = 0;
+    // 3. Exercices variés : la rotation démarre à un endroit différent selon
+    // la leçon, pour que chaque leçon ait sa propre combinaison.
+    const variedTypes = ["spelling", "choiceFr", "listen", "gap", "build", "truefalse", "type"];
+    let t = lessonIdx * 3;
     for (const item of shuffle(items)) {
       for (let k = 0; k < 2; k++) {
-        let type = hardTypes[t++ % hardTypes.length];
-        if (type === "build" && item.wo.trim().split(/\s+/).length < 2) type = "type";
-        exercises.push(
-          type === "choiceFr" ? { type: "choice", direction: "fr2wo", item, pool }
-                              : { type, item, pool }
-        );
+        let type = variedTypes[t++ % variedTypes.length];
+        const multiWord = item.wo.trim().split(/\s+/).length >= 2;
+        if (type === "build" && !multiWord) type = "type";
+        if (type === "gap" && !multiWord) type = "truefalse";
+        if (type === "choiceFr") {
+          exercises.push({ type: "choice", direction: "fr2wo", item, pool });
+        } else if (type === "truefalse") {
+          const isTrue = Math.random() < 0.5;
+          const claim = isTrue ? item.fr : pickOthers(pool, item, 1, (it) => it.fr)[0].fr;
+          exercises.push({ type: "truefalse", item, claim, isTrue, pool });
+        } else {
+          exercises.push({ type, item, pool });
+        }
       }
     }
+
+    // 4. Final : associer les paires (complétées avec des mots de l'unité si besoin).
+    const pairItems = items.slice(0, 5);
+    for (const it of shuffle(pool)) {
+      if (pairItems.length >= 4) break;
+      if (!pairItems.includes(it)) pairItems.push(it);
+    }
+    exercises.push({ type: "pairs", items: pairItems });
+
     return exercises;
   }
 
@@ -662,6 +687,142 @@
   }
 
   const RENDERERS = {
+
+    /* Carte de découverte : le mot, sa prononciation traditionnelle et
+     * les règles de lecture des lettres wolof qu'il contient. */
+    intro(zone, ex) {
+      const { item } = ex;
+      zone.appendChild(el("h2", null, "✨ Nouveau mot"));
+      const card = el("div", "intro-card");
+      const prompt = el("div", "prompt-card");
+      prompt.appendChild(el("div", "speech-bubble intro-word", item.wo));
+      if (ttsAvailable) prompt.appendChild(audioButton(item));
+      card.appendChild(prompt);
+      card.appendChild(el("p", "phonetic", item.phon));
+      card.appendChild(el("div", "intro-translation", `= ${item.fr}`));
+      const notes = LETTER_NOTES.filter(([re]) => re.test(item.wo.toLowerCase())).slice(0, 3);
+      if (notes.length) {
+        card.appendChild(el("ul", "letter-notes",
+          notes.map(([, n]) => `<li>${n}</li>`).join("")));
+      }
+      zone.appendChild(card);
+      if (ttsAvailable) speak(item);
+
+      // Pas de question : on découvre, puis on continue (sans points).
+      current = null;
+      $("btn-check").classList.add("hidden");
+      $("btn-skip").classList.add("hidden");
+      $("btn-continue").classList.remove("hidden");
+    },
+
+    /* Associer les paires wolof <-> français. */
+    pairs(zone, ex) {
+      zone.appendChild(el("h2", null, "Associe les paires"));
+      const grid = el("div", "pairs-grid");
+      const left = shuffle(ex.items);
+      const right = shuffle(ex.items);
+      let selL = null, selR = null, matched = 0;
+
+      function makeChip(item, side, label) {
+        const chip = el("button", "pair-chip", label);
+        chip.type = "button";
+        chip.dataset.wo = item.wo;
+        chip.addEventListener("click", () => {
+          if (chip.classList.contains("matched")) return;
+          const prev = side === "L" ? selL : selR;
+          if (prev) prev.classList.remove("selected");
+          if (side === "L") { selL = chip; speak(item); } else { selR = chip; }
+          chip.classList.add("selected");
+          if (selL && selR) {
+            const okPair = selL.dataset.wo === selR.dataset.wo;
+            const a = selL, b = selR;
+            selL = selR = null;
+            if (okPair) {
+              [a, b].forEach((c) => { c.classList.remove("selected"); c.classList.add("matched"); });
+              matched++;
+              if (matched === ex.items.length) submitAnswer();
+            } else {
+              [a, b].forEach((c) => { c.classList.remove("selected"); c.classList.add("shake"); });
+              setTimeout(() => [a, b].forEach((c) => c.classList.remove("shake")), 450);
+            }
+          }
+        });
+        return chip;
+      }
+
+      for (let i = 0; i < ex.items.length; i++) {
+        grid.appendChild(makeChip(left[i], "L", left[i].wo));
+        grid.appendChild(makeChip(right[i], "R", right[i].fr));
+      }
+      zone.appendChild(grid);
+
+      // La validation se déclenche toute seule quand tout est associé.
+      current = { check: () => ({ ok: true, correct: "" }) };
+      $("btn-check").classList.add("hidden");
+      $("btn-skip").classList.add("hidden");
+    },
+
+    /* Vrai ou faux sur une traduction proposée. */
+    truefalse(zone, ex) {
+      const { item, claim, isTrue } = ex;
+      zone.appendChild(el("h2", null, "Vrai ou faux ?"));
+      const prompt = el("div", "prompt-card");
+      prompt.appendChild(el("div", "speech-bubble", `« ${item.wo} » veut dire « ${claim} »`));
+      if (ttsAvailable) prompt.appendChild(audioButton(item));
+      zone.appendChild(prompt);
+      zone.appendChild(el("p", "phonetic", item.phon));
+
+      const ui = renderChoices(zone, ["Vrai ✅", "Faux ❌"], (s) => s);
+      const answerIdx = isTrue ? 0 : 1;
+      current = {
+        check: () => ({
+          ok: ui.getSelected() === answerIdx,
+          correct: isTrue ? "Vrai" : "Faux",
+          note: `« ${item.wo} » veut dire « ${item.fr} »`
+        }),
+        reveal: () => ui.reveal(answerIdx)
+      };
+    },
+
+    /* Compléter la phrase : retrouver le mot manquant. */
+    gap(zone, ex) {
+      const { item, pool } = ex;
+      const words = item.wo.replace(/[?!]/g, "").trim().split(/\s+/);
+      // On ne masque que de vrais mots (pas les « ... » des phrases à compléter).
+      const maskable = words.map((w, i) => i).filter((i) => normalize(words[i]).length >= 2);
+      const idx = maskable[Math.floor(Math.random() * maskable.length)];
+      const missing = words[idx];
+      const display = words.map((w, i) => (i === idx ? "＿＿＿" : w)).join(" ");
+
+      zone.appendChild(el("h2", null, "Complète la phrase"));
+      const prompt = el("div", "prompt-card");
+      prompt.appendChild(el("div", "speech-bubble", display));
+      if (ttsAvailable) prompt.appendChild(audioButton(item));
+      zone.appendChild(prompt);
+      zone.appendChild(el("p", "hint", `Traduction : ${item.fr}`));
+
+      const seen = new Set([normalize(missing)]);
+      const others = [];
+      const candidates = shuffle([
+        ...pool.flatMap((it) => it.wo.replace(/[?!]/g, "").trim().split(/\s+/)),
+        ...DISTRACTOR_WORDS
+      ]);
+      for (const w of candidates) {
+        const k = normalize(w);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        others.push(w);
+        if (others.length === 3) break;
+      }
+      const options = shuffle([missing, ...others]);
+      const answerIdx = options.indexOf(missing);
+      const ui = renderChoices(zone, options, (s) => s);
+
+      current = {
+        check: () => ({ ok: ui.getSelected() === answerIdx, correct: item.wo }),
+        reveal: () => ui.reveal(answerIdx)
+      };
+    },
 
     /* Traduction en QCM, dans les deux sens. */
     choice(zone, ex) {
