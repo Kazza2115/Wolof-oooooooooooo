@@ -2,6 +2,16 @@
 
 Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** (langue du Sénégal, de la Gambie et de la Mauritanie) depuis le français.
 
+🌐 **Site en ligne : <https://kazza2115.github.io/Wolof-oooooooooooo/>** — fonctionne sur téléphone comme sur ordinateur.
+
+## ⚔️ Comptes et rangs (façon Solo Leveling)
+
+- **Comptes de chasseurs** : crée ton profil (nom + avatar) sur l'écran d'accueil ; plusieurs comptes peuvent coexister sur le même appareil et la progression de chacun est enregistrée automatiquement.
+- **Points** : chaque bonne réponse rapporte des points, avec **bonus de combo** quand tu enchaînes les réponses justes (x3, x5, x10), un bonus de fin de leçon et un bonus « sans faute ».
+- **Rangs** : E → D → C → B → A → S → 👑 Monarque du Wolof, avec animation de montée en rang.
+- **Fenêtre de statut** : rang, progression vers le rang suivant, statistiques (bonnes réponses, meilleur combo, précision, série de jours) et classement des chasseurs de l'appareil.
+- **Code de sauvegarde** : depuis la fenêtre de statut, copie un code et importe-le sur un autre appareil pour retrouver ta progression (le site n'a pas de serveur : les données sont stockées dans le navigateur).
+
 ## ✨ Fonctionnalités
 
 - **Parcours de leçons** : 7 unités thématiques (salutations, se présenter, nombres, famille, nourriture, verbes, phrases utiles), chacune découpée en 3 leçons qui se débloquent au fur et à mesure.
