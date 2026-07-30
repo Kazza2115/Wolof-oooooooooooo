@@ -16,7 +16,9 @@ Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** 
 
 - **📚 Parcours de leçons** : le mode principal, avec des **examens obligatoires** — pour débloquer une nouvelle unité, il faut réussir l'examen de l'unité précédente (12 questions difficiles, 3 erreurs maximum, pas de bouton « Passer »).
 - **🔁 Apprentissage en chaîne** : chaque mot de l'unité doit être réussi plusieurs fois d'affilée pour être maîtrisé ; une seule erreur et son compteur repart à zéro. On répète jusqu'à ce que ça rentre totalement.
-- **💬 Conversation** : de vrais dialogues audio (rencontre dans la rue, faire connaissance, marchandage au marché, repas en famille) où l'on apprend à formuler ses réponses en wolof — en QCM ou en construisant la phrase mot à mot. Chaque conversation se débloque en réussissant l'examen de l'unité correspondante.
+- **💬 Conversation** : des dialogues audio **générés aléatoirement** — interlocuteur, contexte, scènes, ordre et réponses tirés au sort à chaque partie, uniquement avec les mots des unités déjà apprises (plus tu progresses, plus les dialogues s'enrichissent). Deux niveaux : **🎲 normale** (répondre en QCM ou en construisant la phrase) et **🔥 difficile** (toutes les réponses s'écrivent au clavier). Se débloque en réussissant le premier examen.
+- **Le hasard partout** : ordre et types d'exercices retirés au sort à chaque session (jamais deux exercices de suite sur le même mot), examens à tirage aléatoire, mode chaîne imprévisible — deux sessions ne se ressemblent jamais.
+- **Leçons cohérentes** : chaque question est apprise avec sa réponse dans la même leçon (« Fan nga dëkk ? » et « Dakar laa dëkk » s'apprennent ensemble).
 
 ## ✨ Fonctionnalités
 

@@ -34,16 +34,19 @@ const UNITS = [
     subtitle: "Nom, origine et rencontres",
     emoji: "🙋",
     color: "#1cb0f6",
+    /* Découpage des leçons pensé pour que chaque question soit apprise
+     * AVEC sa réponse dans la même leçon. */
+    split: [3, 4, 2],
     items: [
       { wo: "Naka nga tudd ?", fr: "Comment t'appelles-tu ?", phon: "na-ka nga toudd", tts: "naka nga toude", alt: ["Noo tudd ?"] },
       { wo: "Maa ngi tudd Awa", fr: "Je m'appelle Awa", phon: "maa-ngui toudd A-wa", tts: "mangui toude awa" },
+      { wo: "Xarit", fr: "Ami / Amie", phon: "kha-rit (kh guttural)", tts: "rarite" },
       { wo: "Fan nga dëkk ?", fr: "Où habites-tu ?", phon: "fan nga deukk", tts: "fane nga deuk" },
       { wo: "Dakar laa dëkk", fr: "J'habite à Dakar", phon: "da-kar laa deukk", tts: "dakar la deuk" },
-      { wo: "Fan nga joge ?", fr: "D'où viens-tu ?", phon: "fan nga djo-gé", tts: "fane nga djogué" },
-      { wo: "Senegaal laa joge", fr: "Je viens du Sénégal", phon: "sé-né-gaal laa djo-gé", tts: "sénégal la djogué" },
       { wo: "Dégg nga wolof ?", fr: "Comprends-tu le wolof ?", phon: "dégg nga wo-lof", tts: "dègue nga wolof" },
       { wo: "Tuuti rekk", fr: "Un petit peu seulement", phon: "tou-ti rèkk", tts: "touti rèk" },
-      { wo: "Xarit", fr: "Ami / Amie", phon: "kha-rit (kh guttural)", tts: "rarite" }
+      { wo: "Fan nga joge ?", fr: "D'où viens-tu ?", phon: "fan nga djo-gé", tts: "fane nga djogué" },
+      { wo: "Senegaal laa joge", fr: "Je viens du Sénégal", phon: "sé-né-gaal laa djo-gé", tts: "sénégal la djogué" }
     ]
   },
   {
@@ -212,145 +215,123 @@ const EXAM_BONUS = 60;     // points bonus en cas de réussite
 
 const CONVO_BONUS = 40; // points bonus quand un dialogue est terminé
 
-/* Chaque tour : le personnage parle (npc), une consigne (task) indique quoi
- * répondre, et la réponse attendue (reply) se donne en QCM (mode "choice",
- * avec decoys) ou en construction de phrase (mode "build"). */
-const CONVERSATIONS = [
-  {
-    id: "salutations-rue",
-    title: "Premières salutations",
-    emoji: "🤝",
-    unit: "salutations",
-    intro: "Tu croises Moussa dans une rue de Dakar.",
-    npcName: "Moussa",
-    turns: [
-      {
-        npc: { wo: "Salaam aleekum !", fr: "Bonjour ! (que la paix soit sur toi)" },
-        task: "Rends-lui son salut",
-        reply: { wo: "Maaleekum salaam", fr: "Et sur toi la paix", phon: "maa-léé-koum sa-laam", tts: "malékoum salam" },
-        mode: "choice",
-        decoys: ["Dama xiif", "Ba beneen"]
-      },
-      {
-        npc: { wo: "Na nga def ?", fr: "Comment vas-tu ?" },
-        task: "Réponds que tu vas bien",
-        reply: { wo: "Maa ngi fi rekk", fr: "Je vais bien" },
-        mode: "build"
-      },
-      {
-        npc: { wo: "Jërëjëf. Ba beneen !", fr: "Merci. À la prochaine !" },
-        task: "Souhaite la paix et dis au revoir",
-        reply: { wo: "Jàmm rekk. Ba beneen !", fr: "La paix seulement. À la prochaine !" },
-        mode: "choice",
-        decoys: ["Dama mar", "Naka nga tudd ?"]
-      }
-    ]
-  },
-  {
-    id: "faire-connaissance",
-    title: "Faire connaissance",
-    emoji: "🙋🏾‍♀️",
-    unit: "presentation",
-    intro: "Awa veut faire ta connaissance. Tu t'appelles Moussa.",
-    npcName: "Awa",
-    turns: [
-      {
-        npc: { wo: "Naka nga tudd ?", fr: "Comment t'appelles-tu ?" },
-        task: "Dis que tu t'appelles Moussa",
-        reply: { wo: "Maa ngi tudd Moussa", fr: "Je m'appelle Moussa" },
-        mode: "build"
-      },
-      {
-        npc: { wo: "Fan nga dëkk ?", fr: "Où habites-tu ?" },
-        task: "Réponds que tu habites à Dakar",
-        reply: { wo: "Dakar laa dëkk", fr: "J'habite à Dakar" },
-        mode: "build"
-      },
-      {
-        npc: { wo: "Fan nga joge ?", fr: "D'où viens-tu ?" },
-        task: "Réponds que tu viens du Sénégal",
-        reply: { wo: "Senegaal laa joge", fr: "Je viens du Sénégal" },
-        mode: "choice",
-        decoys: ["Dakar laa dëkk", "Maa ngi tudd Awa"]
-      },
-      {
-        npc: { wo: "Dégg nga wolof ?", fr: "Comprends-tu le wolof ?" },
-        task: "Réponds : oui, un petit peu seulement",
-        reply: { wo: "Waaw, tuuti rekk", fr: "Oui, un petit peu seulement" },
-        mode: "build"
-      }
-    ]
-  },
-  {
-    id: "au-marche",
-    title: "Au marché",
-    emoji: "🧺",
-    unit: "nombres",
-    intro: "Tu veux acheter du riz au poisson au marché Sandaga.",
-    npcName: "La vendeuse",
-    turns: [
-      {
-        npc: { wo: "Salaam aleekum ! Loo bëgg ?", fr: "Bonjour ! Que veux-tu ?" },
-        task: "Dis que tu veux du riz au poisson",
-        reply: { wo: "Dama bëgg ceebu jën", fr: "Je veux du riz au poisson", phon: "da-ma beugg tchéé-bou djeun" },
-        mode: "build"
-      },
-      {
-        npc: { wo: "Am na. Ceebu jën bi neex na !", fr: "J'en ai. Ce riz au poisson est délicieux !" },
-        task: "Demande le prix",
-        reply: { wo: "Ñaata la ?", fr: "C'est combien ?" },
-        mode: "choice",
-        decoys: ["Loolu lan la ?", "Fan nga dëkk ?"]
-      },
-      {
-        npc: { wo: "Juróom benn", fr: "Six (cents francs)" },
-        task: "Dis que c'est cher et demande de baisser le prix",
-        reply: { wo: "Dafa seer ! Wàññi ko tuuti", fr: "C'est cher ! Baisse un peu le prix" },
-        mode: "build"
-      },
-      {
-        npc: { wo: "Baax na, jël ko", fr: "D'accord, prends-le" },
-        task: "Remercie et dis au revoir",
-        reply: { wo: "Jërëjëf ! Ba beneen", fr: "Merci ! À la prochaine" },
-        mode: "choice",
-        decoys: ["Dama xiif !", "Xamuma"]
-      }
-    ]
-  },
-  {
-    id: "le-repas",
-    title: "Le repas",
-    emoji: "🍽️",
-    unit: "nourriture",
-    intro: "La famille de ton ami t'invite autour du plat.",
-    npcName: "La maman",
-    turns: [
-      {
-        npc: { wo: "Kaay lekk !", fr: "Viens manger !" },
-        task: "Remercie et dis que tu as faim",
-        reply: { wo: "Jërëjëf, dama xiif !", fr: "Merci, j'ai faim !" },
-        mode: "build"
-      },
-      {
-        npc: { wo: "Ceeb bi neex na ?", fr: "Le riz est bon ?" },
-        task: "Réponds que oui, c'est délicieux",
-        reply: { wo: "Waaw, neex na !", fr: "Oui, c'est délicieux !" },
-        mode: "choice",
-        decoys: ["Déedéet", "Dama mar"]
-      },
-      {
-        npc: { wo: "Bëgg nga ndox ?", fr: "Veux-tu de l'eau ?" },
-        task: "Réponds que oui, tu as soif",
-        reply: { wo: "Waaw, dama mar", fr: "Oui, j'ai soif" },
-        mode: "build"
-      },
-      {
-        npc: { wo: "Am, naanal !", fr: "Tiens, bois !" },
-        task: "Remercie",
-        reply: { wo: "Jërëjëf !", fr: "Merci !" },
-        mode: "choice",
-        decoys: ["Baal ma", "Ndank ndank"]
-      }
-    ]
-  }
+/* Prénoms et contextes tirés au sort pour chaque conversation. */
+const NPC_NAMES = ["Moussa", "Awa", "Fatou", "Ibrahima", "Astou", "Cheikh", "Aminata", "Ousmane"];
+const CONVO_INTROS = [
+  "Tu croises {name} dans une rue de Dakar.",
+  "{name} t'aborde au marché Sandaga.",
+  "{name} t'appelle au téléphone.",
+  "Tu retrouves {name} devant la boutique.",
+  "{name} t'accueille chez sa famille.",
+  "Sur la plage de Yoff, {name} vient te parler."
+];
+
+/* Briques de dialogue : le générateur en tire au sort pour composer une
+ * conversation différente à chaque fois.
+ *  - req : unité dont les leçons doivent être terminées (mots appris) ;
+ *  - tag "greet"/"bye" : position imposée (début / fin de dialogue) ;
+ *  - un bloc peut enchaîner plusieurs tours (mini-scène) ;
+ *  - quand plusieurs réponses sont possibles, l'une est tirée au sort. */
+const CONVO_BLOCKS = [
+  { req: "salutations", tag: "greet", turns: [
+    { npc: { wo: "Salaam aleekum !", fr: "Bonjour ! (que la paix soit sur toi)" },
+      replies: [{ wo: "Maaleekum salaam", fr: "Et sur toi la paix", task: "Rends le salut" }] }
+  ]},
+  { req: "salutations", tag: "greet", turns: [
+    { npc: { wo: "Jàmm nga fanaane", fr: "Bonne nuit passée ? (salut du matin)" },
+      replies: [{ wo: "Jàmm rekk", fr: "La paix seulement", task: "Réponds : la paix seulement" }] }
+  ]},
+  { req: "salutations", turns: [
+    { npc: { wo: "Na nga def ?", fr: "Comment vas-tu ?" },
+      replies: [{ wo: "Maa ngi fi rekk", fr: "Je vais bien", task: "Réponds que tu vas bien" }] }
+  ]},
+  { req: "salutations", tag: "bye", turns: [
+    { npc: { wo: "Jërëjëf. Ba beneen !", fr: "Merci. À la prochaine !" },
+      replies: [{ wo: "Jàmm rekk. Ba beneen !", fr: "La paix seulement. À la prochaine !", task: "Souhaite la paix et dis au revoir" }] }
+  ]},
+  { req: "salutations", tag: "bye", turns: [
+    { npc: { wo: "Ba beneen !", fr: "À la prochaine !" },
+      replies: [{ wo: "Jàmm rekk", fr: "La paix seulement", task: "Réponds : la paix seulement" }] }
+  ]},
+  { req: "presentation", turns: [
+    { npc: { wo: "Naka nga tudd ?", fr: "Comment t'appelles-tu ?" },
+      replies: [{ wo: "Maa ngi tudd Moussa", fr: "Je m'appelle Moussa", task: "Dis que tu t'appelles Moussa" }] }
+  ]},
+  { req: "presentation", turns: [
+    { npc: { wo: "Fan nga dëkk ?", fr: "Où habites-tu ?" },
+      replies: [{ wo: "Dakar laa dëkk", fr: "J'habite à Dakar", task: "Réponds que tu habites à Dakar" }] }
+  ]},
+  { req: "presentation", turns: [
+    { npc: { wo: "Fan nga joge ?", fr: "D'où viens-tu ?" },
+      replies: [{ wo: "Senegaal laa joge", fr: "Je viens du Sénégal", task: "Réponds que tu viens du Sénégal" }] }
+  ]},
+  { req: "presentation", turns: [
+    { npc: { wo: "Dégg nga wolof ?", fr: "Comprends-tu le wolof ?" },
+      replies: [
+        { wo: "Waaw, tuuti rekk", fr: "Oui, un petit peu seulement", task: "Réponds : oui, un petit peu seulement" },
+        { wo: "Waaw", fr: "Oui", task: "Réponds simplement oui" }
+      ] }
+  ]},
+  { req: "famille", turns: [
+    { npc: { wo: "Kii kan la ?", fr: "Qui est-ce ?" },
+      replies: [
+        { wo: "Sama baay la", fr: "C'est mon père", task: "Réponds : c'est ton père" },
+        { wo: "Sama yaay la", fr: "C'est ma mère", task: "Réponds : c'est ta mère" },
+        { wo: "Sama rakk la", fr: "C'est mon petit frère", task: "Réponds : c'est ton petit frère" },
+        { wo: "Sama xarit la", fr: "C'est mon ami", task: "Réponds : c'est ton ami" }
+      ] }
+  ]},
+  { req: "famille", turns: [
+    { npc: { wo: "Am nga doom ?", fr: "As-tu des enfants ?" },
+      replies: [
+        { wo: "Waaw", fr: "Oui", task: "Réponds oui" },
+        { wo: "Déedéet", fr: "Non", task: "Réponds non" }
+      ] }
+  ]},
+  { req: "nourriture", turns: [
+    { npc: { wo: "Kaay lekk !", fr: "Viens manger !" },
+      replies: [{ wo: "Jërëjëf, dama xiif !", fr: "Merci, j'ai faim !", task: "Remercie et dis que tu as faim" }] },
+    { npc: { wo: "Ceeb bi neex na ?", fr: "Le riz est bon ?" },
+      replies: [{ wo: "Waaw, neex na !", fr: "Oui, c'est délicieux !", task: "Réponds que oui, c'est délicieux" }] }
+  ]},
+  { req: "nourriture", turns: [
+    { npc: { wo: "Bëgg nga ndox ?", fr: "Veux-tu de l'eau ?" },
+      replies: [{ wo: "Waaw, dama mar", fr: "Oui, j'ai soif", task: "Réponds que oui, tu as soif" }] },
+    { npc: { wo: "Am, naanal !", fr: "Tiens, bois !" },
+      replies: [{ wo: "Jërëjëf !", fr: "Merci !", task: "Remercie" }] }
+  ]},
+  { req: "verbes", turns: [
+    { npc: { wo: "Loo bëgg ?", fr: "Que veux-tu ?" },
+      replies: [
+        { wo: "Dama bëgg lekk", fr: "Je veux manger", task: "Dis que tu veux manger" },
+        { wo: "Dama bëgg naan", fr: "Je veux boire", task: "Dis que tu veux boire" },
+        { wo: "Dama bëgg nelaw", fr: "Je veux dormir", task: "Dis que tu veux dormir" }
+      ] }
+  ]},
+  { req: "verbes", turns: [
+    { npc: { wo: "Fan nga dem ?", fr: "Où vas-tu ?" },
+      replies: [{ wo: "Dakar laa dem", fr: "Je vais à Dakar", task: "Réponds que tu vas à Dakar" }] }
+  ]},
+  { req: "phrases", turns: [
+    { npc: { wo: "Loo bëgg ?", fr: "Que veux-tu ?" },
+      replies: [{ wo: "Dama bëgg ceebu jën", fr: "Je veux du riz au poisson", task: "Dis que tu veux du riz au poisson" }] },
+    { npc: { wo: "Am na !", fr: "J'en ai !" },
+      replies: [{ wo: "Ñaata la ?", fr: "C'est combien ?", task: "Demande le prix" }] },
+    { npc: { wo: "Juróom benn", fr: "Six (cents francs)" },
+      replies: [{ wo: "Dafa seer ! Wàññi ko tuuti", fr: "C'est cher ! Baisse un peu le prix", task: "Dis que c'est cher et fais baisser le prix" }] },
+    { npc: { wo: "Baax na, jël ko", fr: "D'accord, prends-le" },
+      replies: [{ wo: "Jërëjëf ! Ba beneen", fr: "Merci ! À la prochaine", task: "Remercie et dis au revoir" }] }
+  ]},
+  { req: "phrases", turns: [
+    { npc: { wo: "Loolu lan la ?", fr: "Qu'est-ce que c'est ?" },
+      replies: [
+        { wo: "Ceeb la", fr: "C'est du riz", task: "Réponds : c'est du riz" },
+        { wo: "Ndox la", fr: "C'est de l'eau", task: "Réponds : c'est de l'eau" },
+        { wo: "Mburu la", fr: "C'est du pain", task: "Réponds : c'est du pain" }
+      ] }
+  ]},
+  { req: "phrases", turns: [
+    { npc: { wo: "Baal ma !", fr: "Pardon !" },
+      replies: [{ wo: "Amul solo", fr: "Pas de problème", task: "Réponds : pas de problème" }] }
+  ]}
 ];
