@@ -145,5 +145,34 @@ const DISTRACTOR_WORDS = [
 /* Nombre de leçons par unité (les mots de l'unité sont répartis entre elles). */
 const LESSONS_PER_UNIT = 3;
 
-/* XP gagnés par bonne réponse. */
+/* ===== Système de points et de rangs (façon Solo Leveling) ===== */
+
+/* Points gagnés par bonne réponse, avant bonus de combo. */
 const XP_PER_CORRECT = 10;
+
+/* Bonus ajouté par niveau de combo : à x combos d'affilée, chaque bonne
+ * réponse rapporte XP_PER_CORRECT + COMBO_BONUS(combo). */
+function COMBO_BONUS(combo) {
+  if (combo >= 10) return 20;
+  if (combo >= 5) return 10;
+  if (combo >= 3) return 5;
+  return 0;
+}
+
+/* Bonus de fin de leçon. */
+const LESSON_BONUS = 30;
+const PERFECT_BONUS = 50; // leçon sans aucune faute
+
+/* Rangs de chasseur, du plus bas au plus haut. */
+const RANKS = [
+  { key: "E",  name: "Chasseur de rang E", min: 0,     color: "#9ca3af" },
+  { key: "D",  name: "Chasseur de rang D", min: 400,   color: "#4ade80" },
+  { key: "C",  name: "Chasseur de rang C", min: 1200,  color: "#38bdf8" },
+  { key: "B",  name: "Chasseur de rang B", min: 2800,  color: "#a78bfa" },
+  { key: "A",  name: "Chasseur de rang A", min: 5500,  color: "#f472b6" },
+  { key: "S",  name: "Chasseur de rang S", min: 10000, color: "#facc15" },
+  { key: "SS", name: "Monarque du Wolof",  min: 18000, color: "#f97316" }
+];
+
+/* Avatars proposés à la création de compte. */
+const AVATARS = ["🦁", "🐆", "🦅", "🐘", "🦂", "🐍", "🌊", "🔥", "🌙", "⚔️", "🛡️", "👑"];

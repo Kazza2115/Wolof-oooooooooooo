@@ -3,32 +3,69 @@
 (function () {
   "use strict";
 
-  /* ---------- Progression (localStorage) ---------- */
+  /* ---------- Comptes et progression (localStorage) ---------- */
 
-  const STORAGE_KEY = "jang-wolof-progress";
+  const STORAGE_KEY = "jang-wolof-v2";
+  const LEGACY_KEY = "jang-wolof-progress";
 
-  function loadProgress() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) { /* stockage indisponible : on repart de zéro */ }
-    return { xp: 0, streak: 0, lastDay: null, done: {} };
+  function freshUser(name, avatar) {
+    return {
+      name,
+      avatar,
+      createdAt: new Date().toISOString(),
+      xp: 0,
+      streak: 0,
+      lastDay: null,
+      done: {},
+      stats: { correct: 0, wrong: 0, bestCombo: 0, lessons: 0 }
+    };
   }
 
-  function saveProgress() {
+  function loadDB() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const db = JSON.parse(raw);
+        if (db && db.users) return db;
+      }
+    } catch (e) { /* stockage indisponible ou corrompu : on repart de zéro */ }
+    return { currentUser: null, users: {} };
+  }
+
+  function saveDB() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     } catch (e) { /* stockage indisponible : la session reste en mémoire */ }
   }
 
-  let progress = loadProgress();
+  let db = loadDB();
+
+  function user() {
+    return db.currentUser ? db.users[db.currentUser] : null;
+  }
+
+  /* Progression de l'ancienne version (sans comptes) : absorbée par le
+   * premier compte créé, pour ne rien perdre. */
+  function absorbLegacyProgress(u) {
+    try {
+      const raw = localStorage.getItem(LEGACY_KEY);
+      if (!raw) return;
+      const old = JSON.parse(raw);
+      u.xp += old.xp || 0;
+      u.streak = old.streak || 0;
+      u.lastDay = old.lastDay || null;
+      u.done = old.done || {};
+      localStorage.removeItem(LEGACY_KEY);
+    } catch (e) { /* ancienne sauvegarde illisible : on l'ignore */ }
+  }
 
   function isLessonDone(unitId, lessonIdx) {
-    return (progress.done[unitId] || []).includes(lessonIdx);
+    return ((user().done || {})[unitId] || []).includes(lessonIdx);
   }
 
   function markLessonDone(unitId, lessonIdx) {
-    const list = progress.done[unitId] || (progress.done[unitId] = []);
+    const done = user().done || (user().done = {});
+    const list = done[unitId] || (done[unitId] = []);
     if (!list.includes(lessonIdx)) list.push(lessonIdx);
   }
 
@@ -37,11 +74,33 @@
   }
 
   function updateStreak() {
+    const u = user();
     const today = todayKey();
-    if (progress.lastDay === today) return;
+    if (u.lastDay === today) return;
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    progress.streak = progress.lastDay === yesterday ? progress.streak + 1 : 1;
-    progress.lastDay = today;
+    u.streak = u.lastDay === yesterday ? u.streak + 1 : 1;
+    u.lastDay = today;
+  }
+
+  /* ---------- Rangs ---------- */
+
+  function rankFor(xp) {
+    let rank = RANKS[0];
+    for (const r of RANKS) if (xp >= r.min) rank = r;
+    return rank;
+  }
+
+  function nextRank(xp) {
+    return RANKS.find((r) => r.min > xp) || null;
+  }
+
+  function showRankUp(rank) {
+    const overlay = $("rankup-overlay");
+    $("rankup-rank").textContent = rank.key;
+    $("rankup-rank").style.color = rank.color;
+    $("rankup-rank").style.textShadow = `0 0 24px ${rank.color}, 0 0 60px ${rank.color}`;
+    $("rankup-name").textContent = rank.name;
+    overlay.classList.remove("hidden");
   }
 
   /* ---------- Outils ---------- */
@@ -76,7 +135,11 @@
   }
 
   function stripAccents(s) {
-    return normalize(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ñ/g, "n");
+    return normalize(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ñ/g, "n");
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function el(tag, className, html) {
@@ -170,18 +233,195 @@
   /* ---------- Éléments d'interface partagés ---------- */
 
   const $ = (id) => document.getElementById(id);
-  const screens = { home: $("screen-home"), lesson: $("screen-lesson"), results: $("screen-results") };
+  const screens = {
+    auth: $("screen-auth"),
+    home: $("screen-home"),
+    status: $("screen-status"),
+    lesson: $("screen-lesson"),
+    results: $("screen-results")
+  };
 
   function showScreen(name) {
     Object.entries(screens).forEach(([k, node]) => node.classList.toggle("hidden", k !== name));
+    document.body.classList.toggle("system-bg", name === "auth" || name === "status");
     window.scrollTo(0, 0);
+  }
+
+  /* ---------- Écran de connexion ---------- */
+
+  let chosenAvatar = AVATARS[0];
+
+  function renderAuth() {
+    const listZone = $("auth-profiles");
+    listZone.innerHTML = "";
+    const names = Object.keys(db.users);
+    if (names.length) {
+      listZone.appendChild(el("div", "system-label", "Reprendre une partie"));
+      for (const name of names) {
+        const u = db.users[name];
+        const rank = rankFor(u.xp);
+        const row = el("button", "profile-row",
+          `<span class="profile-avatar">${u.avatar}</span>` +
+          `<span class="profile-name">${escapeHtml(u.name)}</span>` +
+          `<span class="rank-tag" style="color:${rank.color};border-color:${rank.color}">${rank.key}</span>` +
+          `<span class="profile-xp">⚡ ${u.xp}</span>`);
+        row.type = "button";
+        row.addEventListener("click", () => {
+          db.currentUser = name;
+          saveDB();
+          renderHome();
+          showScreen("home");
+        });
+        listZone.appendChild(row);
+      }
+    }
+
+    const avatarZone = $("auth-avatars");
+    avatarZone.innerHTML = "";
+    AVATARS.forEach((a) => {
+      const b = el("button", "avatar-choice" + (a === chosenAvatar ? " selected" : ""), a);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        chosenAvatar = a;
+        [...avatarZone.children].forEach((c) => c.classList.toggle("selected", c.textContent === a));
+      });
+      avatarZone.appendChild(b);
+    });
+
+    $("auth-name").value = "";
+    $("btn-create-account").disabled = true;
+  }
+
+  $("auth-name").addEventListener("input", () => {
+    $("btn-create-account").disabled = $("auth-name").value.trim().length < 2;
+  });
+
+  $("btn-create-account").addEventListener("click", () => {
+    const name = $("auth-name").value.trim();
+    if (name.length < 2) return;
+    if (db.users[name]) {
+      alert("Ce nom de chasseur existe déjà sur cet appareil.");
+      return;
+    }
+    const u = freshUser(name, chosenAvatar);
+    if (!Object.keys(db.users).length) absorbLegacyProgress(u);
+    db.users[name] = u;
+    db.currentUser = name;
+    saveDB();
+    renderHome();
+    showScreen("home");
+  });
+
+  /* ---------- Écran de statut (Solo Leveling) ---------- */
+
+  function statLine(label, value) {
+    return `<div class="stat-line"><span>${label}</span><b>${value}</b></div>`;
+  }
+
+  function renderStatus() {
+    const u = user();
+    const rank = rankFor(u.xp);
+    const next = nextRank(u.xp);
+    const total = u.stats.correct + u.stats.wrong;
+    const accuracy = total ? Math.round((u.stats.correct / total) * 100) : 100;
+    const doneCount = Object.values(u.done || {}).reduce((n, l) => n + l.length, 0);
+    const pct = next
+      ? Math.round(((u.xp - rank.min) / (next.min - rank.min)) * 100)
+      : 100;
+
+    const board = Object.values(db.users)
+      .slice()
+      .sort((a, b) => b.xp - a.xp)
+      .map((p, i) => {
+        const r = rankFor(p.xp);
+        return `<div class="board-row${p.name === u.name ? " me" : ""}">` +
+          `<span>#${i + 1}</span><span>${p.avatar} ${escapeHtml(p.name)}</span>` +
+          `<span class="rank-tag" style="color:${r.color};border-color:${r.color}">${r.key}</span>` +
+          `<b>⚡ ${p.xp}</b></div>`;
+      }).join("");
+
+    $("status-window").innerHTML =
+      `<div class="system-title">⚔ FENÊTRE DE STATUT</div>` +
+      `<div class="status-head">` +
+      `  <div class="status-avatar">${u.avatar}</div>` +
+      `  <div><div class="status-name">${escapeHtml(u.name)}</div>` +
+      `  <div class="status-rank" style="color:${rank.color};text-shadow:0 0 18px ${rank.color}">RANG ${rank.key}</div>` +
+      `  <div class="status-rankname">${rank.name}</div></div>` +
+      `</div>` +
+      `<div class="rank-progress">` +
+      `  <div class="rank-progress-track"><div class="rank-progress-fill" style="width:${pct}%;background:${rank.color};box-shadow:0 0 12px ${rank.color}"></div></div>` +
+      `  <div class="rank-progress-label">${next ? `⚡ ${u.xp} / ${next.min} pts — prochain rang : ${next.key}` : `⚡ ${u.xp} pts — rang maximal atteint 👑`}</div>` +
+      `</div>` +
+      statLine("Bonnes réponses", u.stats.correct) +
+      statLine("Meilleur combo", "⚡ x" + u.stats.bestCombo) +
+      statLine("Précision", accuracy + " %") +
+      statLine("Leçons terminées", doneCount + " / " + UNITS.length * LESSONS_PER_UNIT) +
+      statLine("Série de jours", "🔥 " + u.streak) +
+      `<div class="system-label" style="margin-top:18px">Classement de cet appareil</div>` +
+      `<div class="board">${board}</div>` +
+      `<div class="status-actions">` +
+      `  <button id="btn-export" class="btn btn-system btn-small">Copier mon code de sauvegarde</button>` +
+      `  <button id="btn-import" class="btn btn-system btn-small">Importer un code</button>` +
+      `  <button id="btn-back-home" class="btn btn-system btn-small">← Retour</button>` +
+      `  <button id="btn-logout" class="btn btn-ghost-dark btn-small">Changer de chasseur</button>` +
+      `  <button id="btn-delete" class="btn btn-ghost-dark btn-small">Supprimer ce compte</button>` +
+      `</div>`;
+
+    $("btn-back-home").addEventListener("click", () => { renderHome(); showScreen("home"); });
+    $("btn-logout").addEventListener("click", () => {
+      db.currentUser = null;
+      saveDB();
+      renderAuth();
+      showScreen("auth");
+    });
+    $("btn-delete").addEventListener("click", () => {
+      if (!confirm(`Supprimer définitivement le compte de ${u.name} sur cet appareil ?`)) return;
+      delete db.users[u.name];
+      db.currentUser = null;
+      saveDB();
+      renderAuth();
+      showScreen("auth");
+    });
+    $("btn-export").addEventListener("click", async () => {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(u))));
+      try {
+        await navigator.clipboard.writeText(code);
+        alert("Code de sauvegarde copié ! Colle-le dans « Importer un code » sur ton autre appareil.");
+      } catch (e) {
+        prompt("Copie ce code de sauvegarde :", code);
+      }
+    });
+    $("btn-import").addEventListener("click", () => {
+      const code = prompt("Colle ton code de sauvegarde :");
+      if (!code) return;
+      try {
+        const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+        if (!data || typeof data.xp !== "number" || !data.name) throw new Error("invalide");
+        const merged = { ...freshUser(data.name, data.avatar || AVATARS[0]), ...data };
+        db.users[merged.name] = merged;
+        db.currentUser = merged.name;
+        saveDB();
+        alert(`Progression de ${merged.name} importée !`);
+        renderStatus();
+      } catch (e) {
+        alert("Ce code de sauvegarde n'est pas valide.");
+      }
+    });
   }
 
   /* ---------- Accueil ---------- */
 
   function renderHome() {
-    $("stat-streak").querySelector("b").textContent = progress.streak;
-    $("stat-xp").querySelector("b").textContent = progress.xp;
+    const u = user();
+    const rank = rankFor(u.xp);
+    $("chip-avatar").textContent = u.avatar;
+    $("chip-name").textContent = u.name;
+    const tag = $("chip-rank");
+    tag.textContent = rank.key;
+    tag.style.color = rank.color;
+    tag.style.borderColor = rank.color;
+    $("stat-streak").querySelector("b").textContent = u.streak;
+    $("stat-xp").querySelector("b").textContent = u.xp;
 
     const path = $("path");
     path.innerHTML = "";
@@ -233,6 +473,10 @@
       hearts: 5,
       correct: 0,
       answered: 0,
+      combo: 0,
+      maxCombo: 0,
+      points: 0,
+      perfect: true,
       retried: new Set()
     };
     showScreen("lesson");
@@ -243,6 +487,9 @@
     const total = session.queue.length;
     $("lesson-progress").style.width = Math.round((session.idx / total) * 100) + "%";
     $("hearts-count").textContent = session.hearts;
+    const tag = $("combo-tag");
+    tag.classList.toggle("hidden", session.combo < 2);
+    $("combo-count").textContent = session.combo;
   }
 
   function nextExercise() {
@@ -290,11 +537,26 @@
     const { ok, correct, note } = current.check();
     current.reveal && current.reveal(ok);
     session.answered++;
+    const u = user();
     if (ok) {
       session.correct++;
-      showFeedback(true, note ? correct : "", note);
+      session.combo++;
+      session.maxCombo = Math.max(session.maxCombo, session.combo);
+      u.stats.correct++;
+      u.stats.bestCombo = Math.max(u.stats.bestCombo, session.combo);
+      const bonus = COMBO_BONUS(session.combo);
+      const gained = XP_PER_CORRECT + bonus;
+      session.points += gained;
+      updateLessonBar();
+      const comboNote = bonus
+        ? `⚡ +${gained} pts — COMBO x${session.combo} !`
+        : `⚡ +${gained} pts`;
+      showFeedback(true, note ? correct : "", [comboNote, note].filter(Boolean).join(" · "));
     } else {
+      session.combo = 0;
+      session.perfect = false;
       session.hearts--;
+      u.stats.wrong++;
       updateLessonBar();
       showFeedback(false, correct, note);
       // On reposera une fois l'exercice raté en fin de leçon.
@@ -304,6 +566,7 @@
         session.queue.push({ ...session.queue[session.idx] });
       }
       if (session.hearts <= 0) {
+        saveDB();
         $("btn-continue").textContent = "Réessayer la leçon";
         $("btn-continue").onclick = () => {
           $("btn-continue").textContent = "Continuer";
@@ -313,12 +576,16 @@
         return;
       }
     }
+    saveDB();
   }
 
   function skipExercise() {
     if (!current) return;
     const { correct } = current.check();
     current.reveal && current.reveal(false);
+    session.combo = 0;
+    session.perfect = false;
+    updateLessonBar();
     showFeedback(false, correct, "Exercice passé — pas de cœur perdu.");
   }
 
@@ -331,27 +598,35 @@
   /* ---------- Fin de leçon ---------- */
 
   function finishLesson() {
-    const xpEarned = session.correct * XP_PER_CORRECT;
+    const u = user();
+    const rankBefore = rankFor(u.xp);
+    let earned = session.points + LESSON_BONUS;
+    if (session.perfect) earned += PERFECT_BONUS;
     const accuracy = session.answered ? Math.round((session.correct / session.answered) * 100) : 100;
-    progress.xp += xpEarned;
+    u.xp += earned;
     updateStreak();
     markLessonDone(session.unit.id, session.lessonIdx);
-    saveProgress();
+    u.stats.lessons++;
+    saveDB();
+    const rankAfter = rankFor(u.xp);
 
     const card = $("results-card");
     card.innerHTML =
       `<div class="big-emoji">🎉</div>` +
       `<h1>Leçon terminée !</h1>` +
-      `<p>${session.unit.emoji} ${session.unit.title} — Leçon ${session.lessonIdx + 1}</p>` +
+      `<p>${session.unit.emoji} ${session.unit.title} — Leçon ${session.lessonIdx + 1}` +
+      (session.perfect ? ` · <b class="perfect">SANS FAUTE +${PERFECT_BONUS}</b>` : "") + `</p>` +
       `<div class="results-badges">` +
-      `  <div class="badge xp"><div class="badge-title">XP gagnés</div>⭐ ${xpEarned}</div>` +
+      `  <div class="badge xp"><div class="badge-title">Points gagnés</div>⚡ ${earned}</div>` +
+      `  <div class="badge combo"><div class="badge-title">Meilleur combo</div>🔗 x${session.maxCombo}</div>` +
       `  <div class="badge acc"><div class="badge-title">Précision</div>🎯 ${accuracy}%</div>` +
-      `  <div class="badge"><div class="badge-title">Série</div>🔥 ${progress.streak} j</div>` +
+      `  <div class="badge"><div class="badge-title">Série</div>🔥 ${u.streak} j</div>` +
       `</div>` +
       `<button id="btn-results-home" class="btn btn-primary">Continuer</button>`;
     card.querySelector("#btn-results-home").addEventListener("click", () => {
       renderHome();
       showScreen("home");
+      if (rankAfter.key !== rankBefore.key) showRankUp(rankAfter);
     });
     showScreen("results");
   }
@@ -446,7 +721,6 @@
         // Sans synthèse vocale, on s'appuie sur le guide de prononciation écrit.
         zone.appendChild(el("h2", null, "Quelle phrase correspond à cette prononciation ?"));
         zone.appendChild(el("div", "speech-bubble", `🗣 ${item.phon}`));
-        zone.appendChild(el("div", null, "&nbsp;"));
       }
 
       const others = pickOthers(pool, item, 3, (it) => it.wo);
@@ -585,12 +859,13 @@
     showScreen("home");
   });
 
-  $("btn-reset").addEventListener("click", () => {
-    if (confirm("Effacer toute ta progression (XP, série, leçons) ?")) {
-      progress = { xp: 0, streak: 0, lastDay: null, done: {} };
-      saveProgress();
-      renderHome();
-    }
+  $("btn-profile").addEventListener("click", () => {
+    renderStatus();
+    showScreen("status");
+  });
+
+  $("btn-rankup-close").addEventListener("click", () => {
+    $("rankup-overlay").classList.add("hidden");
   });
 
   document.addEventListener("keydown", (e) => {
@@ -612,6 +887,11 @@
 
   /* ---------- Démarrage ---------- */
 
-  renderHome();
-  showScreen("home");
+  if (user()) {
+    renderHome();
+    showScreen("home");
+  } else {
+    renderAuth();
+    showScreen("auth");
+  }
 })();
