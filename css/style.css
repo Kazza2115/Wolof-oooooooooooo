@@ -455,6 +455,98 @@ body {
   75% { transform: translateX(6px); }
 }
 
+/* ===== Modes de jeu (accueil) ===== */
+
+.modes { display: flex; flex-direction: column; gap: 10px; padding: 6px 0 2px; }
+.mode-card, .picker-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 3px 0 var(--line);
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.mode-card:hover, .picker-row:not(.locked):hover { background: #f7f7f7; }
+.mode-card:active, .picker-row:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.mode-emoji { font-size: 1.7rem; }
+.mode-info { display: flex; flex-direction: column; gap: 2px; }
+.mode-info b { font-size: 1rem; color: var(--ink); }
+.mode-info small { color: var(--ink-soft); font-weight: 700; }
+.picker-row.locked { opacity: .55; cursor: not-allowed; }
+
+.picker-title { font-size: 1.15rem; margin: 0; flex: 1; }
+.picker-sub { color: var(--ink-soft); font-weight: 700; margin: 4px 0 16px; }
+.picker-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 32px; }
+
+/* Bulle d'examen dans le parcours */
+.lesson-bubble.exam { background: #8b5cf6; box-shadow: 0 6px 0 #6d28d9; }
+.lesson-bubble.exam.done { background: var(--gold); box-shadow: 0 6px 0 #d4a600; }
+.lesson-bubble.exam.locked { background: #e5e5e5; box-shadow: 0 6px 0 #c9c9c9; }
+
+/* ===== Mode conversation ===== */
+
+.convo-title { font-size: 1.4rem; }
+
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0;
+}
+.chat-intro {
+  text-align: center;
+  color: var(--ink-soft);
+  font-weight: 700;
+  background: #f7f7f7;
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 6px;
+}
+.chat-row { display: flex; }
+.chat-row.npc { justify-content: flex-start; }
+.chat-row.user { justify-content: flex-end; }
+.chat-bubble {
+  max-width: 85%;
+  border-radius: 16px;
+  padding: 10px 14px;
+  cursor: pointer;
+  border: 2px solid var(--line);
+  background: #f4f4f4;
+  animation: bubble-in .25s ease;
+}
+.chat-row.user .chat-bubble {
+  background: var(--green-light);
+  border-color: var(--green);
+}
+@keyframes bubble-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.chat-name { font-size: .72rem; font-weight: 900; color: var(--blue-dark); text-transform: uppercase; letter-spacing: .06em; }
+.chat-wo { font-weight: 800; font-size: 1.05rem; }
+.chat-audio { background: none; border: none; font-size: 1rem; cursor: pointer; padding: 0 2px; }
+.chat-fr { color: var(--ink-soft); font-weight: 700; font-size: .9rem; margin-top: 4px; }
+.chat-hint { color: #b5b5b5; font-size: .7rem; font-weight: 700; margin-top: 2px; }
+
+.convo-response {
+  border-top: 2px solid var(--line);
+  padding: 14px 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.convo-task { font-weight: 900; color: var(--ink); }
+.convo-send { align-self: flex-end; }
+.choice.shake, .build-answer.shake { animation: shake .4s ease; }
+
 /* ===== Thème « Système » (façon Solo Leveling) ===== */
 
 :root {

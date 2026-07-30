@@ -195,3 +195,162 @@ const RANKS = [
 
 /* Avatars proposés à la création de compte. */
 const AVATARS = ["🦁", "🐆", "🦅", "🐘", "🦂", "🐍", "🌊", "🔥", "🌙", "⚔️", "🛡️", "👑"];
+
+/* ===== Mode apprentissage en chaîne ===== */
+
+/* Nombre de bonnes réponses d'affilée nécessaires pour maîtriser un mot :
+ * une erreur remet son compteur à zéro. */
+const MASTERY_TARGET = 2;
+
+/* ===== Examens de passage ===== */
+
+const EXAM_QUESTIONS = 12; // questions par examen
+const EXAM_HEARTS = 3;     // erreurs autorisées avant l'échec
+const EXAM_BONUS = 60;     // points bonus en cas de réussite
+
+/* ===== Mode conversation ===== */
+
+const CONVO_BONUS = 40; // points bonus quand un dialogue est terminé
+
+/* Chaque tour : le personnage parle (npc), une consigne (task) indique quoi
+ * répondre, et la réponse attendue (reply) se donne en QCM (mode "choice",
+ * avec decoys) ou en construction de phrase (mode "build"). */
+const CONVERSATIONS = [
+  {
+    id: "salutations-rue",
+    title: "Premières salutations",
+    emoji: "🤝",
+    unit: "salutations",
+    intro: "Tu croises Moussa dans une rue de Dakar.",
+    npcName: "Moussa",
+    turns: [
+      {
+        npc: { wo: "Salaam aleekum !", fr: "Bonjour ! (que la paix soit sur toi)" },
+        task: "Rends-lui son salut",
+        reply: { wo: "Maaleekum salaam", fr: "Et sur toi la paix", phon: "maa-léé-koum sa-laam", tts: "malékoum salam" },
+        mode: "choice",
+        decoys: ["Dama xiif", "Ba beneen"]
+      },
+      {
+        npc: { wo: "Na nga def ?", fr: "Comment vas-tu ?" },
+        task: "Réponds que tu vas bien",
+        reply: { wo: "Maa ngi fi rekk", fr: "Je vais bien" },
+        mode: "build"
+      },
+      {
+        npc: { wo: "Jërëjëf. Ba beneen !", fr: "Merci. À la prochaine !" },
+        task: "Souhaite la paix et dis au revoir",
+        reply: { wo: "Jàmm rekk. Ba beneen !", fr: "La paix seulement. À la prochaine !" },
+        mode: "choice",
+        decoys: ["Dama mar", "Naka nga tudd ?"]
+      }
+    ]
+  },
+  {
+    id: "faire-connaissance",
+    title: "Faire connaissance",
+    emoji: "🙋🏾‍♀️",
+    unit: "presentation",
+    intro: "Awa veut faire ta connaissance. Tu t'appelles Moussa.",
+    npcName: "Awa",
+    turns: [
+      {
+        npc: { wo: "Naka nga tudd ?", fr: "Comment t'appelles-tu ?" },
+        task: "Dis que tu t'appelles Moussa",
+        reply: { wo: "Maa ngi tudd Moussa", fr: "Je m'appelle Moussa" },
+        mode: "build"
+      },
+      {
+        npc: { wo: "Fan nga dëkk ?", fr: "Où habites-tu ?" },
+        task: "Réponds que tu habites à Dakar",
+        reply: { wo: "Dakar laa dëkk", fr: "J'habite à Dakar" },
+        mode: "build"
+      },
+      {
+        npc: { wo: "Fan nga joge ?", fr: "D'où viens-tu ?" },
+        task: "Réponds que tu viens du Sénégal",
+        reply: { wo: "Senegaal laa joge", fr: "Je viens du Sénégal" },
+        mode: "choice",
+        decoys: ["Dakar laa dëkk", "Maa ngi tudd Awa"]
+      },
+      {
+        npc: { wo: "Dégg nga wolof ?", fr: "Comprends-tu le wolof ?" },
+        task: "Réponds : oui, un petit peu seulement",
+        reply: { wo: "Waaw, tuuti rekk", fr: "Oui, un petit peu seulement" },
+        mode: "build"
+      }
+    ]
+  },
+  {
+    id: "au-marche",
+    title: "Au marché",
+    emoji: "🧺",
+    unit: "nombres",
+    intro: "Tu veux acheter du riz au poisson au marché Sandaga.",
+    npcName: "La vendeuse",
+    turns: [
+      {
+        npc: { wo: "Salaam aleekum ! Loo bëgg ?", fr: "Bonjour ! Que veux-tu ?" },
+        task: "Dis que tu veux du riz au poisson",
+        reply: { wo: "Dama bëgg ceebu jën", fr: "Je veux du riz au poisson", phon: "da-ma beugg tchéé-bou djeun" },
+        mode: "build"
+      },
+      {
+        npc: { wo: "Am na. Ceebu jën bi neex na !", fr: "J'en ai. Ce riz au poisson est délicieux !" },
+        task: "Demande le prix",
+        reply: { wo: "Ñaata la ?", fr: "C'est combien ?" },
+        mode: "choice",
+        decoys: ["Loolu lan la ?", "Fan nga dëkk ?"]
+      },
+      {
+        npc: { wo: "Juróom benn", fr: "Six (cents francs)" },
+        task: "Dis que c'est cher et demande de baisser le prix",
+        reply: { wo: "Dafa seer ! Wàññi ko tuuti", fr: "C'est cher ! Baisse un peu le prix" },
+        mode: "build"
+      },
+      {
+        npc: { wo: "Baax na, jël ko", fr: "D'accord, prends-le" },
+        task: "Remercie et dis au revoir",
+        reply: { wo: "Jërëjëf ! Ba beneen", fr: "Merci ! À la prochaine" },
+        mode: "choice",
+        decoys: ["Dama xiif !", "Xamuma"]
+      }
+    ]
+  },
+  {
+    id: "le-repas",
+    title: "Le repas",
+    emoji: "🍽️",
+    unit: "nourriture",
+    intro: "La famille de ton ami t'invite autour du plat.",
+    npcName: "La maman",
+    turns: [
+      {
+        npc: { wo: "Kaay lekk !", fr: "Viens manger !" },
+        task: "Remercie et dis que tu as faim",
+        reply: { wo: "Jërëjëf, dama xiif !", fr: "Merci, j'ai faim !" },
+        mode: "build"
+      },
+      {
+        npc: { wo: "Ceeb bi neex na ?", fr: "Le riz est bon ?" },
+        task: "Réponds que oui, c'est délicieux",
+        reply: { wo: "Waaw, neex na !", fr: "Oui, c'est délicieux !" },
+        mode: "choice",
+        decoys: ["Déedéet", "Dama mar"]
+      },
+      {
+        npc: { wo: "Bëgg nga ndox ?", fr: "Veux-tu de l'eau ?" },
+        task: "Réponds que oui, tu as soif",
+        reply: { wo: "Waaw, dama mar", fr: "Oui, j'ai soif" },
+        mode: "build"
+      },
+      {
+        npc: { wo: "Am, naanal !", fr: "Tiens, bois !" },
+        task: "Remercie",
+        reply: { wo: "Jërëjëf !", fr: "Merci !" },
+        mode: "choice",
+        decoys: ["Baal ma", "Ndank ndank"]
+      }
+    ]
+  }
+];

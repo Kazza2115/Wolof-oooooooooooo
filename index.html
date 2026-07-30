@@ -46,7 +46,49 @@
       <p>Apprends le wolof pas à pas : prononciation, orthographe et traduction, une leçon à la fois.</p>
     </section>
 
+    <section class="modes" aria-label="Modes de jeu">
+      <button id="btn-mode-drill" class="mode-card">
+        <span class="mode-emoji">🔁</span>
+        <span class="mode-info"><b>Apprentissage en chaîne</b><small>Répète jusqu'à la maîtrise totale</small></span>
+      </button>
+      <button id="btn-mode-convo" class="mode-card">
+        <span class="mode-emoji">💬</span>
+        <span class="mode-info"><b>Conversation</b><small>Apprends à répondre pour de vrai</small></span>
+      </button>
+    </section>
+
     <section id="path" class="path" aria-label="Parcours des leçons"></section>
+  </main>
+
+  <!-- CHOIX DE L'UNITÉ À RÉPÉTER (mode chaîne) -->
+  <main id="screen-drill-picker" class="screen hidden">
+    <header class="lesson-topbar">
+      <button id="btn-drill-back" class="icon-btn" aria-label="Retour">✕</button>
+      <h2 class="picker-title">🔁 Apprentissage en chaîne</h2>
+    </header>
+    <p class="picker-sub">Choisis une unité : chaque mot devra être réussi plusieurs fois d'affilée. Une erreur, et son compteur repart à zéro !</p>
+    <div id="drill-units" class="picker-list"></div>
+  </main>
+
+  <!-- CHOIX DU DIALOGUE (mode conversation) -->
+  <main id="screen-convo-picker" class="screen hidden">
+    <header class="lesson-topbar">
+      <button id="btn-convo-back" class="icon-btn" aria-label="Retour">✕</button>
+      <h2 class="picker-title">💬 Conversations</h2>
+    </header>
+    <p class="picker-sub">Mets ton wolof en pratique dans de vrais dialogues. Réussis l'examen d'une unité pour débloquer sa conversation.</p>
+    <div id="convo-list" class="picker-list"></div>
+  </main>
+
+  <!-- ÉCRAN DE CONVERSATION -->
+  <main id="screen-convo" class="screen hidden">
+    <header class="lesson-topbar">
+      <button id="btn-convo-quit" class="icon-btn" aria-label="Quitter la conversation">✕</button>
+      <div class="progress-track" aria-hidden="true"><div id="convo-progress" class="progress-fill"></div></div>
+      <div id="convo-title" class="convo-title"></div>
+    </header>
+    <section id="chat-log" class="chat-log" aria-live="polite"></section>
+    <footer id="convo-response" class="convo-response"></footer>
   </main>
 
   <!-- ÉCRAN DE STATUT (façon Solo Leveling) -->
