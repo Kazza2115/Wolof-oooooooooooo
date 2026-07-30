@@ -25,7 +25,8 @@ Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** 
   - 🕳️ **Phrase à trou** : retrouver le mot manquant d'une phrase ;
   - ⚖️ **Vrai ou faux** sur une traduction proposée ;
   - 🔗 **Association de paires** wolof ↔ français en fin de leçon.
-- **Prononciation traditionnelle** : guide phonétique fidèle au wolof parlé (voyelles longues étirées, consonnes doublées appuyées, « x » guttural comme la jota, « j » = dj, « c » = tch, « ñ » = gn), règles de lecture affichées sur les cartes de découverte, et lecture audio dont le texte est réglé mot par mot pour que la voix de synthèse s'approche du wolof réel.
+- **Prononciation par des locuteurs natifs** : 41 des 67 entrées sont prononcées par de vrais locuteurs wolof (enregistrements libres de Wikimedia Commons et Lingua Libre, convertis en MP3 — crédits dans `audio/CREDITS.md`). Pour les autres, la synthèse vocale prend le relais avec un texte réglé mot par mot pour s'approcher du wolof réel. Le guide phonétique écrit reste fidèle au wolof parlé (voyelles longues étirées, consonnes doublées appuyées, « x » guttural comme la jota, « j » = dj, « c » = tch, « ñ » = gn) et les règles de lecture s'affichent sur les cartes de découverte.
+- **Anti-triche** : les exercices où l'on écrit soi-même le wolof (clavier, construction de phrase) n'affichent ni la phonétique ni l'audio, qui révéleraient la réponse.
 - **Gamification** : XP, série de jours (🔥), 5 cœurs par leçon, couronnes sur les leçons terminées, écran de victoire avec précision.
 - **Répétition intelligente** : un exercice raté est automatiquement reposé en fin de leçon.
 - **Progression sauvegardée** dans le navigateur (localStorage) — aucun compte nécessaire.
