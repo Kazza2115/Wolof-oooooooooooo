@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#58cc02">
+<meta name="description" content="Jàng Wolof — apprends le wolof en t'amusant : prononciation, écriture et traduction.">
+<title>Jàng Wolof — Apprendre le wolof</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦜</text></svg>">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════ ACCUEIL ═══════════════════════════════ -->
+<main id="screen-home" class="screen is-active">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-icon">🦜</span> Jàng Wolof</div>
+      <div class="stats">
+        <span class="stat" title="Jours d'affilée">🔥 <b id="stat-streak">0</b></span>
+        <span class="stat" title="Points d'expérience">⭐ <b id="stat-xp">0</b></span>
+        <span class="stat stat-hearts" title="Vies restantes">❤️ <b id="stat-hearts">5</b></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="goal-card">
+      <div class="goal-ring" id="goal-ring">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="ring-bg" cx="22" cy="22" r="19"></circle>
+          <circle class="ring-fg" id="ring-fg" cx="22" cy="22" r="19"></circle>
+        </svg>
+        <span id="goal-pct">0%</span>
+      </div>
+      <div class="goal-text">
+        <h2>Objectif du jour</h2>
+        <p><b id="goal-done">0</b> / <span id="goal-target">30</span> XP — <span id="goal-msg">On commence ?</span></p>
+      </div>
+      <button class="btn btn-sm" id="btn-quick">Révision rapide</button>
+    </section>
+
+    <div id="path"></div>
+
+    <p class="disclaimer">
+      Le wolof s'écrit ici selon l'orthographe officielle du Sénégal.
+      La voix de lecture est une approximation générée par ton appareil :
+      fie-toi d'abord à la prononciation écrite, et à l'oreille d'un locuteur natif quand tu peux.
+    </p>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════ LEÇON ═════════════════════════════════ -->
+<main id="screen-lesson" class="screen screen-lesson">
+  <header class="lesson-head">
+    <button class="icon-btn" id="btn-quit" aria-label="Quitter la leçon">✕</button>
+    <div class="progress"><div class="progress-fill" id="lesson-progress"></div></div>
+    <div class="hearts" id="lesson-hearts">❤️ 5</div>
+  </header>
+
+  <div class="lesson-body" id="lesson-body"></div>
+
+  <footer class="lesson-foot" id="lesson-foot">
+    <div class="feedback" id="feedback" hidden>
+      <div class="feedback-head" id="feedback-head"></div>
+      <div class="feedback-body" id="feedback-body"></div>
+    </div>
+    <div class="foot-actions">
+      <button class="btn btn-ghost" id="btn-skip">Passer</button>
+      <button class="btn btn-primary" id="btn-check" disabled>Vérifier</button>
+    </div>
+  </footer>
+</main>
+
+<!-- ═══════════════════════════════ LEXIQUE ═══════════════════════════════ -->
+<main id="screen-lexicon" class="screen">
+  <header class="topbar"><div class="topbar-inner"><div class="brand">📖 Lexique</div></div></header>
+  <div class="wrap">
+    <input type="search" id="lex-search" class="search" placeholder="Chercher un mot en wolof ou en français…" autocomplete="off">
+    <div id="lex-list" class="lex-list"></div>
+  </div>
+</main>
+
+<!-- ═════════════════════════════ PRONONCIATION ═══════════════════════════ -->
+<main id="screen-guide" class="screen">
+  <header class="topbar"><div class="topbar-inner"><div class="brand">🗣️ Prononciation</div></div></header>
+  <div class="wrap">
+    <h2 class="sec-title">Les règles qui changent tout</h2>
+    <div id="rules-list" class="rules"></div>
+    <h2 class="sec-title">L'alphabet wolof</h2>
+    <p class="sec-sub">Touche une ligne pour entendre l'exemple.</p>
+    <div id="alpha-list" class="alpha"></div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════ PROFIL ════════════════════════════════ -->
+<main id="screen-profile" class="screen">
+  <header class="topbar"><div class="topbar-inner"><div class="brand">👤 Profil</div></div></header>
+  <div class="wrap">
+    <div class="tiles">
+      <div class="tile"><span class="tile-v" id="p-xp">0</span><span class="tile-l">XP au total</span></div>
+      <div class="tile"><span class="tile-v" id="p-streak">0</span><span class="tile-l">Jours d'affilée</span></div>
+      <div class="tile"><span class="tile-v" id="p-crowns">0</span><span class="tile-l">Couronnes</span></div>
+      <div class="tile"><span class="tile-v" id="p-words">0</span><span class="tile-l">Mots rencontrés</span></div>
+    </div>
+
+    <h2 class="sec-title">Réglages</h2>
+    <div class="settings">
+      <label class="setting"><span>Effets sonores</span><input type="checkbox" id="set-sound" checked></label>
+      <label class="setting"><span>Lecture vocale automatique</span><input type="checkbox" id="set-autoplay" checked></label>
+      <label class="setting"><span>Vies illimitées</span><input type="checkbox" id="set-infinite"></label>
+      <label class="setting setting-col">
+        <span>Vitesse de la voix <b id="rate-val">0,85</b></span>
+        <input type="range" id="set-rate" min="0.5" max="1.2" step="0.05" value="0.85">
+      </label>
+      <label class="setting setting-col">
+        <span>Objectif quotidien <b id="target-val">30</b> XP</span>
+        <input type="range" id="set-target" min="10" max="100" step="10" value="30">
+      </label>
+    </div>
+
+    <h2 class="sec-title">Données</h2>
+    <button class="btn btn-danger" id="btn-reset">Effacer ma progression</button>
+    <p class="disclaimer">Ta progression est enregistrée uniquement dans ce navigateur. Rien n'est envoyé sur Internet.</p>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════ NAV ═══════════════════════════════════ -->
+<nav class="nav" id="nav">
+  <button class="nav-btn is-active" data-screen="home"><span>🏠</span>Accueil</button>
+  <button class="nav-btn" data-screen="lexicon"><span>📖</span>Lexique</button>
+  <button class="nav-btn" data-screen="guide"><span>🗣️</span>Sons</button>
+  <button class="nav-btn" data-screen="profile"><span>👤</span>Profil</button>
+</nav>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="data/curriculum.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/store.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
