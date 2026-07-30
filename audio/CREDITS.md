@@ -49,5 +49,19 @@ et du projet [Lingua Libre](https://lingualibre.org). Merci aux contributeurs !
 | [Wo-ñaar.ogg](https://commons.wikimedia.org/wiki/File%3AWo-%C3%B1aar.ogg) | Mamadou Sy | CC BY 2.0 fr |
 | [Wo-ñett.ogg](https://commons.wikimedia.org/wiki/File%3AWo-%C3%B1ett.ogg) | Mamadou Sy | CC BY 2.0 fr |
 | [Wo-ñëw.ogg](https://commons.wikimedia.org/wiki/File%3AWo-%C3%B1%C3%ABw.ogg) | Mamadou Sy | CC BY 2.0 fr |
+| [LL-Q12068060(wol)-Mndetatsin-jàmm nga fanaane-naka suba si(Bonjour).wav](https://commons.wikimedia.org/wiki/File%3ALL-Q12068060%28wol%29-Mndetatsin-j%C3%A0mm_nga_fanaane-naka_suba_si%28Bonjour%29.wav) | Goethe-Institut Cameroon | CC BY-SA 4.0 |
+| [LL-Q202(wol)-Mndetatsin-ñeent(quatre).wav](https://commons.wikimedia.org/wiki/File%3ALL-Q202%28wol%29-Mndetatsin-%C3%B1eent%28quatre%29.wav) | Goethe-Institut Cameroon | CC BY-SA 4.0 |
+| [Wo-jëkër.ogg](https://commons.wikimedia.org/wiki/File%3AWo-j%C3%ABk%C3%ABr.ogg) | Mamadou Sy | CC BY 2.0 fr |
+| [Wo-ligeey.ogg](https://commons.wikimedia.org/wiki/File%3AWo-ligeey.ogg) | Mamadou Sy | CC BY 2.0 fr |
 
 Les fichiers ont été convertis en MP3 (et, pour certaines phrases, assemblés à partir des mots enregistrés par le même locuteur).
+
+## Synthèse vocale wolof (MMS)
+
+Les phrases sans enregistrement disponible sur Commons ont été générées avec le
+modèle **MMS-TTS wolof** de Meta AI ([Massively Multilingual
+Speech](https://ai.meta.com/blog/multilingual-model-speech-recognition/), licence
+CC-BY-NC 4.0), un modèle entraîné sur des enregistrements de locuteurs wolof —
+la prononciation et l'accent sont donc ceux du wolof, contrairement à une voix
+de synthèse française. Le fichier « Jàmm nga fanaane » est extrait (première
+phrase) de l'enregistrement Lingua Libre listé ci-dessus.
