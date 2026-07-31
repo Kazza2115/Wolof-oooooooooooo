@@ -3,22 +3,49 @@
 (function () {
   "use strict";
 
+  /* ---------- Constantes de jeu (identiques pour toutes les langues) ---------- */
+
+  const LESSONS_PER_UNIT = 3;
+  const XP_PER_CORRECT = 10;
+  function COMBO_BONUS(combo) {
+    if (combo >= 10) return 20;
+    if (combo >= 5) return 10;
+    if (combo >= 3) return 5;
+    return 0;
+  }
+  const LESSON_BONUS = 30;
+  const PERFECT_BONUS = 50;
+  const MASTERY_TARGET = 2;
+  const EXAM_QUESTIONS = 12;
+  const EXAM_HEARTS = 3;
+  const EXAM_BONUS = 60;
+  const CONVO_BONUS = 40;
+  const AVATARS = ["🦁", "🦜", "🐆", "🦅", "🐘", "⚽", "🌴", "🥁", "🌊", "🔥", "🌙", "⚔️", "🛡️", "👑"];
+
+  /* ---------- Langues disponibles ---------- */
+
+  const LANGS = { wolof: LANG_WOLOF, br: LANG_BR };
+
+  // Réassignés par setLanguage() selon la langue choisie.
+  let APP_CONFIG, UNITS, RANKS, SPELLING_SWAPS, LETTER_NOTES, DISTRACTOR_WORDS,
+      NPC_NAMES, CONVO_INTROS, CONVO_BLOCKS;
+
   /* ---------- Comptes et progression (localStorage) ---------- */
 
-  const STORAGE_KEY = APP_CONFIG.storageKey;
-  const LEGACY_KEY = APP_CONFIG.legacyKey || null;
+  const STORAGE_KEY = "jang-langs-v3";
 
   function freshUser(name, avatar) {
+    return { name, avatar, createdAt: new Date().toISOString(), langs: {} };
+  }
+
+  function freshProgress() {
     return {
-      name,
-      avatar,
-      createdAt: new Date().toISOString(),
       xp: 0,
       streak: 0,
       lastDay: null,
       done: {},
-      exams: {},   // examens d'unité réussis
-      convos: {},  // conversations terminées
+      exams: {},
+      convos: {},
       stats: { correct: 0, wrong: 0, bestCombo: 0, lessons: 0 }
     };
   }
@@ -29,16 +56,38 @@
       if (raw) {
         const db = JSON.parse(raw);
         if (db && db.users) {
-          // Migration des comptes créés avant les examens et conversations.
-          for (const u of Object.values(db.users)) {
-            u.exams = u.exams || {};
-            u.convos = u.convos || {};
-          }
+          db.lang = LANGS[db.lang] ? db.lang : "wolof";
           return db;
         }
       }
     } catch (e) { /* stockage indisponible ou corrompu : on repart de zéro */ }
-    return { currentUser: null, users: {} };
+
+    // Migration des sauvegardes des anciennes versions (une par langue).
+    const db = { currentUser: null, lang: "wolof", users: {} };
+    try {
+      for (const [langId, oldKey] of [["wolof", "jang-wolof-v2"], ["br", "fala-brasil-v1"]]) {
+        const raw = localStorage.getItem(oldKey);
+        if (!raw) continue;
+        const old = JSON.parse(raw);
+        if (!old || !old.users) continue;
+        for (const [name, ou] of Object.entries(old.users)) {
+          const profile = db.users[name] || (db.users[name] = {
+            name, avatar: ou.avatar || AVATARS[0], createdAt: ou.createdAt || "", langs: {}
+          });
+          profile.langs[langId] = {
+            xp: ou.xp || 0,
+            streak: ou.streak || 0,
+            lastDay: ou.lastDay || null,
+            done: ou.done || {},
+            exams: ou.exams || {},
+            convos: ou.convos || {},
+            stats: ou.stats || freshProgress().stats
+          };
+        }
+        if (!db.currentUser && old.currentUser) db.currentUser = old.currentUser;
+      }
+    } catch (e) { /* anciennes sauvegardes illisibles : on les ignore */ }
+    return db;
   }
 
   function saveDB() {
@@ -49,24 +98,25 @@
 
   let db = loadDB();
 
-  function user() {
+  /* Le profil du chasseur (nom, avatar) — commun à toutes les langues. */
+  function profile() {
     return db.currentUser ? db.users[db.currentUser] : null;
   }
 
-  /* Progression de l'ancienne version (sans comptes) : absorbée par le
-   * premier compte créé, pour ne rien perdre. */
-  function absorbLegacyProgress(u) {
-    try {
-      if (!LEGACY_KEY) return;
-      const raw = localStorage.getItem(LEGACY_KEY);
-      if (!raw) return;
-      const old = JSON.parse(raw);
-      u.xp += old.xp || 0;
-      u.streak = old.streak || 0;
-      u.lastDay = old.lastDay || null;
-      u.done = old.done || {};
-      localStorage.removeItem(LEGACY_KEY);
-    } catch (e) { /* ancienne sauvegarde illisible : on l'ignore */ }
+  /* La progression du chasseur DANS LA LANGUE EN COURS. */
+  function user() {
+    const p = profile();
+    if (!p) return null;
+    return p.langs[db.lang] || (p.langs[db.lang] = freshProgress());
+  }
+
+  /* Progression totale (toutes langues) d'un profil, pour l'affichage. */
+  function totalXp(p) {
+    return Object.values(p.langs || {}).reduce((a, l) => a + (l.xp || 0), 0);
+  }
+
+  function langXp(p) {
+    return ((p.langs || {})[db.lang] || {}).xp || 0;
   }
 
   function isLessonDone(unitId, lessonIdx) {
@@ -162,11 +212,41 @@
   /* ---------- Prononciation (synthèse vocale) ---------- */
 
   const ttsAvailable = "speechSynthesis" in window;
-  // Enregistrements de locuteurs natifs (voir js/audio-map.js).
-  const nativeAudio = typeof AUDIO !== "undefined" ? AUDIO : {};
-  const audioIndex = {};
-  for (const [k, v] of Object.entries(nativeAudio)) audioIndex[normalize(k)] = v;
+  // Enregistrements de locuteurs natifs de la langue en cours.
+  let nativeAudio = {};
+  let audioIndex = {};
   let currentClip = null;
+
+  /* Bascule toute l'application sur une langue (données + textes). */
+  function setLanguage(id) {
+    const L = LANGS[id] || LANGS.wolof;
+    db.lang = L.id;
+    APP_CONFIG = L.config;
+    UNITS = L.units;
+    RANKS = L.ranks;
+    SPELLING_SWAPS = L.spellingSwaps;
+    LETTER_NOTES = L.letterNotes;
+    DISTRACTOR_WORDS = L.distractors;
+    NPC_NAMES = L.npcNames;
+    CONVO_INTROS = L.convoIntros;
+    CONVO_BLOCKS = L.convoBlocks;
+    nativeAudio = L.audio || {};
+    audioIndex = {};
+    for (const [k, v] of Object.entries(nativeAudio)) audioIndex[normalize(k)] = v;
+    // Textes de l'interface propres à la langue
+    document.title = APP_CONFIG.pageTitle;
+    const setText = (id, txt) => { const n = $(id); if (n) n.textContent = txt; };
+    setText("brand-mascot", APP_CONFIG.mascot);
+    setText("brand-name", APP_CONFIG.brandName);
+    setText("hero-title", APP_CONFIG.heroTitle);
+    setText("hero-sub", APP_CONFIG.heroSub);
+    setText("auth-sub", APP_CONFIG.authSub);
+    // Boutons du sélecteur de langue
+    document.querySelectorAll("#lang-switch .lang-chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === db.lang);
+    });
+    saveDB();
+  }
 
   function audioFor(item) {
     return nativeAudio[item.wo] || audioIndex[normalize(item.wo)] || null;
@@ -349,12 +429,12 @@
       listZone.appendChild(el("div", "system-label", "Reprendre une partie"));
       for (const name of names) {
         const u = db.users[name];
-        const rank = rankFor(u.xp);
+        const rank = rankFor(langXp(u));
         const row = el("button", "profile-row",
           `<span class="profile-avatar">${u.avatar}</span>` +
           `<span class="profile-name">${escapeHtml(u.name)}</span>` +
           `<span class="rank-tag" style="color:${rank.color};border-color:${rank.color}">${rank.key}</span>` +
-          `<span class="profile-xp">⚡ ${u.xp}</span>`);
+          `<span class="profile-xp">⚡ ${totalXp(u)}</span>`);
         row.type = "button";
         row.addEventListener("click", () => {
           db.currentUser = name;
@@ -393,9 +473,7 @@
       alert("Ce nom de chasseur existe déjà sur cet appareil.");
       return;
     }
-    const u = freshUser(name, chosenAvatar);
-    if (!Object.keys(db.users).length) absorbLegacyProgress(u);
-    db.users[name] = u;
+    db.users[name] = freshUser(name, chosenAvatar);
     db.currentUser = name;
     saveDB();
     renderHome();
@@ -410,6 +488,7 @@
 
   function renderStatus() {
     const u = user();
+    const prof = profile();
     const rank = rankFor(u.xp);
     const next = nextRank(u.xp);
     const total = u.stats.correct + u.stats.wrong;
@@ -421,20 +500,20 @@
 
     const board = Object.values(db.users)
       .slice()
-      .sort((a, b) => b.xp - a.xp)
-      .map((p, i) => {
-        const r = rankFor(p.xp);
-        return `<div class="board-row${p.name === u.name ? " me" : ""}">` +
-          `<span>#${i + 1}</span><span>${p.avatar} ${escapeHtml(p.name)}</span>` +
+      .sort((a, b) => langXp(b) - langXp(a))
+      .map((pr, i) => {
+        const r = rankFor(langXp(pr));
+        return `<div class="board-row${pr.name === prof.name ? " me" : ""}">` +
+          `<span>#${i + 1}</span><span>${pr.avatar} ${escapeHtml(pr.name)}</span>` +
           `<span class="rank-tag" style="color:${r.color};border-color:${r.color}">${r.key}</span>` +
-          `<b>⚡ ${p.xp}</b></div>`;
+          `<b>⚡ ${langXp(pr)}</b></div>`;
       }).join("");
 
     $("status-window").innerHTML =
       `<div class="system-title">⚔ FENÊTRE DE STATUT</div>` +
       `<div class="status-head">` +
-      `  <div class="status-avatar">${u.avatar}</div>` +
-      `  <div><div class="status-name">${escapeHtml(u.name)}</div>` +
+      `  <div class="status-avatar">${prof.avatar}</div>` +
+      `  <div><div class="status-name">${escapeHtml(prof.name)} <span class="rank-tag">${APP_CONFIG.chipLabel}</span></div>` +
       `  <div class="status-rank" style="color:${rank.color};text-shadow:0 0 18px ${rank.color}">RANG ${rank.key}</div>` +
       `  <div class="status-rankname">${rank.name}</div></div>` +
       `</div>` +
@@ -466,15 +545,15 @@
       showScreen("auth");
     });
     $("btn-delete").addEventListener("click", () => {
-      if (!confirm(`Supprimer définitivement le compte de ${u.name} sur cet appareil ?`)) return;
-      delete db.users[u.name];
+      if (!confirm(`Supprimer définitivement le compte de ${prof.name} sur cet appareil (toutes les langues) ?`)) return;
+      delete db.users[prof.name];
       db.currentUser = null;
       saveDB();
       renderAuth();
       showScreen("auth");
     });
     $("btn-export").addEventListener("click", async () => {
-      const code = btoa(unescape(encodeURIComponent(JSON.stringify(u))));
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(prof))));
       try {
         await navigator.clipboard.writeText(code);
         alert("Code de sauvegarde copié ! Colle-le dans « Importer un code » sur ton autre appareil.");
@@ -487,8 +566,21 @@
       if (!code) return;
       try {
         const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-        if (!data || typeof data.xp !== "number" || !data.name) throw new Error("invalide");
-        const merged = { ...freshUser(data.name, data.avatar || AVATARS[0]), ...data };
+        if (!data || !data.name) throw new Error("invalide");
+        let merged;
+        if (data.langs) {
+          merged = { ...freshUser(data.name, data.avatar || AVATARS[0]), ...data };
+        } else if (typeof data.xp === "number") {
+          // Ancien format (une seule langue) : importé comme progression wolof.
+          merged = freshUser(data.name, data.avatar || AVATARS[0]);
+          merged.langs.wolof = {
+            xp: data.xp, streak: data.streak || 0, lastDay: data.lastDay || null,
+            done: data.done || {}, exams: data.exams || {}, convos: data.convos || {},
+            stats: data.stats || freshProgress().stats
+          };
+        } else {
+          throw new Error("invalide");
+        }
         db.users[merged.name] = merged;
         db.currentUser = merged.name;
         saveDB();
@@ -504,9 +596,10 @@
 
   function renderHome() {
     const u = user();
+    const prof = profile();
     const rank = rankFor(u.xp);
-    $("chip-avatar").textContent = u.avatar;
-    $("chip-name").textContent = u.name;
+    $("chip-avatar").textContent = prof.avatar;
+    $("chip-name").textContent = prof.name;
     const tag = $("chip-rank");
     tag.textContent = rank.key;
     tag.style.color = rank.color;
@@ -1604,9 +1697,20 @@
     }
   });
 
+  document.querySelectorAll("#lang-switch .lang-chip").forEach((b) => {
+    b.addEventListener("click", () => {
+      if (b.dataset.lang === db.lang) return;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (currentClip) currentClip.pause();
+      setLanguage(b.dataset.lang);
+      if (profile()) renderHome();
+    });
+  });
+
   /* ---------- Démarrage ---------- */
 
-  if (user()) {
+  setLanguage(db.lang);
+  if (profile()) {
     renderHome();
     showScreen("home");
   } else {

@@ -1,3 +1,5 @@
+const LANG_WOLOF = (() => {
+const LANG_ID = "wolof";
 /* ===== Jàng Wolof — contenu pédagogique =====
  * Chaque entrée :
  *   wo   — écriture wolof officielle (orthographe CLAD)
@@ -12,9 +14,14 @@
 /* Configuration de la langue cible (le moteur js/app.js est partagé
  * entre les versions wolof et brésilienne). */
 const APP_CONFIG = {
-  storageKey: "jang-wolof-v2",
-  legacyKey: "jang-wolof-progress",
   langName: "wolof",
+  brandName: "Jàng Wolof",
+  mascot: "🦁",
+  chipLabel: "🦁 Wolof",
+  pageTitle: "Jàng Wolof — Apprends le wolof en t'amusant",
+  heroTitle: "Nanga def ? 👋",
+  heroSub: "Apprends le wolof pas à pas : prononciation, orthographe et traduction, une leçon à la fois.",
+  authSub: "Jàng Wolof — apprends le wolof, gagne des points, monte en rang.",
   ttsSpeakTarget: false, // pas de voix wolof : on lit le guide tts avec une voix française
   ttsLang: "fr-FR",
   specialChars: ["à", "é", "ë", "ó", "ñ", "Ñ"],
@@ -186,26 +193,8 @@ const DISTRACTOR_WORDS = [
   "kër", "muus", "fas", "nag", "xale", "góor", "jigéen", "loxo", "bët"
 ];
 
-/* Nombre de leçons par unité (les mots de l'unité sont répartis entre elles). */
-const LESSONS_PER_UNIT = 3;
 
-/* ===== Système de points et de rangs (façon Solo Leveling) ===== */
 
-/* Points gagnés par bonne réponse, avant bonus de combo. */
-const XP_PER_CORRECT = 10;
-
-/* Bonus ajouté par niveau de combo : à x combos d'affilée, chaque bonne
- * réponse rapporte XP_PER_CORRECT + COMBO_BONUS(combo). */
-function COMBO_BONUS(combo) {
-  if (combo >= 10) return 20;
-  if (combo >= 5) return 10;
-  if (combo >= 3) return 5;
-  return 0;
-}
-
-/* Bonus de fin de leçon. */
-const LESSON_BONUS = 30;
-const PERFECT_BONUS = 50; // leçon sans aucune faute
 
 /* Rangs de chasseur, du plus bas au plus haut. */
 const RANKS = [
@@ -218,24 +207,14 @@ const RANKS = [
   { key: "SS", name: "Monarque du Wolof",  min: 18000, color: "#f97316" }
 ];
 
-/* Avatars proposés à la création de compte. */
-const AVATARS = ["🦁", "🐆", "🦅", "🐘", "🦂", "🐍", "🌊", "🔥", "🌙", "⚔️", "🛡️", "👑"];
 
-/* ===== Mode apprentissage en chaîne ===== */
 
 /* Nombre de bonnes réponses d'affilée nécessaires pour maîtriser un mot :
  * une erreur remet son compteur à zéro. */
-const MASTERY_TARGET = 2;
 
-/* ===== Examens de passage ===== */
 
-const EXAM_QUESTIONS = 12; // questions par examen
-const EXAM_HEARTS = 3;     // erreurs autorisées avant l'échec
-const EXAM_BONUS = 60;     // points bonus en cas de réussite
 
-/* ===== Mode conversation ===== */
 
-const CONVO_BONUS = 40; // points bonus quand un dialogue est terminé
 
 /* Prénoms et contextes tirés au sort pour chaque conversation. */
 const NPC_NAMES = ["Moussa", "Awa", "Fatou", "Ibrahima", "Astou", "Cheikh", "Aminata", "Ousmane"];
@@ -357,3 +336,18 @@ const CONVO_BLOCKS = [
       replies: [{ wo: "Amul solo", fr: "Pas de problème", task: "Réponds : pas de problème" }] }
   ]}
 ];
+
+return {
+  id: LANG_ID,
+  config: APP_CONFIG,
+  spellingSwaps: SPELLING_SWAPS,
+  units: UNITS,
+  letterNotes: LETTER_NOTES,
+  distractors: DISTRACTOR_WORDS,
+  ranks: RANKS,
+  npcNames: NPC_NAMES,
+  convoIntros: CONVO_INTROS,
+  convoBlocks: CONVO_BLOCKS,
+  audio: (typeof AUDIO !== "undefined" ? AUDIO : {})
+};
+})();
