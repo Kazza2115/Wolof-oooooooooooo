@@ -1,3 +1,6 @@
+const LANG_BR = (() => {
+const LANG_ID = "br";
+const AUDIO = undefined; // le pt-BR utilise les voix natives du navigateur
 /* ===== Fala Brasil — contenu pédagogique (portugais brésilien) =====
  * Même structure que la version wolof : le champ `wo` contient la langue
  * cible (ici le portugais du Brésil), `fr` la traduction, `phon` un guide
@@ -6,8 +9,14 @@
  */
 
 const APP_CONFIG = {
-  storageKey: "fala-brasil-v1",
   langName: "portugais",
+  brandName: "Fala Brasil",
+  mascot: "🦜",
+  chipLabel: "🦜 Português",
+  pageTitle: "Fala Brasil — Apprends le portugais brésilien en t'amusant",
+  heroTitle: "E aí, tudo bem? 👋",
+  heroSub: "Apprends le portugais brésilien pas à pas : prononciation, orthographe et traduction, une leçon à la fois.",
+  authSub: "Fala Brasil — apprends le portugais brésilien, gagne des points, monte en rang.",
   ttsSpeakTarget: true, // les navigateurs ont de vraies voix brésiliennes
   ttsLang: "pt-BR",
   specialChars: ["á", "â", "ã", "ç", "é", "ê", "í", "ó", "ô", "õ", "ú"],
@@ -180,22 +189,10 @@ const DISTRACTOR_WORDS = [
   "bola", "música", "gato", "cachorro", "dia", "noite", "amor", "bonito"
 ];
 
-/* Nombre de leçons par unité. */
-const LESSONS_PER_UNIT = 3;
 
-/* ===== Système de points et de rangs (façon Solo Leveling) ===== */
 
-const XP_PER_CORRECT = 10;
 
-function COMBO_BONUS(combo) {
-  if (combo >= 10) return 20;
-  if (combo >= 5) return 10;
-  if (combo >= 3) return 5;
-  return 0;
-}
 
-const LESSON_BONUS = 30;
-const PERFECT_BONUS = 50;
 
 const RANKS = [
   { key: "E",  name: "Chasseur de rang E", min: 0,     color: "#9ca3af" },
@@ -207,18 +204,9 @@ const RANKS = [
   { key: "SS", name: "Monarque du Brésil", min: 18000, color: "#f97316" }
 ];
 
-const AVATARS = ["🦜", "🐆", "⚽", "🌴", "🥁", "🎭", "🌊", "🔥", "🌙", "⚔️", "🛡️", "👑"];
 
-/* ===== Mode apprentissage en chaîne ===== */
-const MASTERY_TARGET = 2;
 
-/* ===== Examens de passage ===== */
-const EXAM_QUESTIONS = 12;
-const EXAM_HEARTS = 3;
-const EXAM_BONUS = 60;
 
-/* ===== Mode conversation ===== */
-const CONVO_BONUS = 40;
 
 const NPC_NAMES = ["João", "Maria", "Pedro", "Ana", "Lucas", "Camila", "Rafael", "Beatriz"];
 const CONVO_INTROS = [
@@ -328,3 +316,18 @@ const CONVO_BLOCKS = [
       replies: [{ wo: "Tudo bem !", fr: "Ce n'est rien !", task: "Réponds que ce n'est rien" }] }
   ]}
 ];
+
+return {
+  id: LANG_ID,
+  config: APP_CONFIG,
+  spellingSwaps: SPELLING_SWAPS,
+  units: UNITS,
+  letterNotes: LETTER_NOTES,
+  distractors: DISTRACTOR_WORDS,
+  ranks: RANKS,
+  npcNames: NPC_NAMES,
+  convoIntros: CONVO_INTROS,
+  convoBlocks: CONVO_BLOCKS,
+  audio: (typeof AUDIO !== "undefined" ? AUDIO : {})
+};
+})();

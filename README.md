@@ -4,7 +4,7 @@ Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** 
 
 🌐 **Site en ligne : <https://kazza2115.github.io/Wolof-oooooooooooo/>** — fonctionne sur téléphone comme sur ordinateur.
 
-🇧🇷 **Version brésilienne : <https://kazza2115.github.io/Wolof-oooooooooooo/br/>** — la même application (leçons, examens, mode chaîne, conversations aléatoires, rangs) pour apprendre le **portugais brésilien**, avec les vraies voix pt-BR du navigateur. Le moteur `js/app.js` est partagé : chaque langue fournit ses données (`js/data.js` / `br/js/data.js`) et sa configuration (`APP_CONFIG`).
+🌍 **Deux langues dans la même application** : sur l'écran d'accueil, choisis 🦁 **Wolof** ou 🦜 **Português (brésilien)** — un seul compte chasseur, et une progression séparée (leçons, examens, rangs, conversations) pour chaque langue. Le moteur `js/app.js` est partagé : chaque langue est un paquet de données (`js/data.js` pour le wolof, `js/data-br.js` pour le portugais) et il suffit d'en ajouter un pour proposer une nouvelle langue. Le portugais utilise les vraies voix pt-BR du navigateur.
 
 ## ⚔️ Comptes et rangs (façon Solo Leveling)
 

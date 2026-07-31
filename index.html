@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Jàng Wolof — Apprends le wolof en t'amusant</title>
-  <meta name="description" content="Application ludique pour apprendre le wolof : prononciation, orthographe, traduction, rangs de chasseur et exercices interactifs.">
+  <title>Jàng — Apprends le wolof ou le portugais brésilien</title>
+  <meta name="description" content="Application ludique pour apprendre le wolof ou le portugais brésilien : prononciation, orthographe, traduction, rangs de chasseur et exercices interactifs.">
   <meta name="theme-color" content="#0b1020">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
   <link rel="stylesheet" href="css/style.css">
@@ -16,7 +16,7 @@
     <section class="system-window">
       <div class="system-title">⚔ SYSTÈME</div>
       <h1 class="system-heading">Bienvenue, Chasseur</h1>
-      <p class="system-sub">Jàng Wolof — apprends le wolof, gagne des points, monte en rang.</p>
+      <p class="system-sub" id="auth-sub">Apprends une langue, gagne des points, monte en rang.</p>
       <div id="auth-profiles" class="auth-profiles"></div>
       <div id="auth-create" class="auth-create">
         <label class="system-label" for="auth-name">Nouveau chasseur</label>
@@ -42,9 +42,12 @@
     </header>
 
     <section class="hero">
-      <h1>Nanga def ? 👋</h1>
-      <p>Apprends le wolof pas à pas : prononciation, orthographe et traduction, une leçon à la fois.</p>
-      <p class="lang-switch"><a href="br/">🦜 Version brésilienne</a></p>
+      <div id="lang-switch" class="lang-switch-row" aria-label="Choix de la langue à apprendre">
+        <button type="button" class="lang-chip" data-lang="wolof">🦁 Wolof</button>
+        <button type="button" class="lang-chip" data-lang="br">🦜 Português</button>
+      </div>
+      <h1 id="hero-title">Nanga def ? 👋</h1>
+      <p id="hero-sub">Apprends le wolof pas à pas : prononciation, orthographe et traduction, une leçon à la fois.</p>
     </section>
 
     <section class="modes" aria-label="Modes de jeu">
@@ -134,8 +137,9 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
   <script src="js/audio-map.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/data-br.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
