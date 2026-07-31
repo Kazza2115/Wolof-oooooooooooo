@@ -109,6 +109,18 @@ body {
 .hero { text-align: center; padding: 24px 8px 8px; }
 .hero h1 { margin: 0 0 6px; font-size: 1.7rem; }
 .hero p { margin: 0; color: var(--ink-soft); }
+.lang-switch { margin-top: 10px !important; }
+.lang-switch a {
+  display: inline-block;
+  font-weight: 800;
+  color: var(--blue-dark);
+  text-decoration: none;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 14px;
+  box-shadow: 0 3px 0 var(--line);
+}
+.lang-switch a:hover { background: #f7f7f7; }
 
 /* Parcours */
 .path { padding: 16px 0 32px; flex: 1; }

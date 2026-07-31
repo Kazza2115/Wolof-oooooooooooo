@@ -5,8 +5,8 @@
 
   /* ---------- Comptes et progression (localStorage) ---------- */
 
-  const STORAGE_KEY = "jang-wolof-v2";
-  const LEGACY_KEY = "jang-wolof-progress";
+  const STORAGE_KEY = APP_CONFIG.storageKey;
+  const LEGACY_KEY = APP_CONFIG.legacyKey || null;
 
   function freshUser(name, avatar) {
     return {
@@ -57,6 +57,7 @@
    * premier compte créé, pour ne rien perdre. */
   function absorbLegacyProgress(u) {
     try {
+      if (!LEGACY_KEY) return;
       const raw = localStorage.getItem(LEGACY_KEY);
       if (!raw) return;
       const old = JSON.parse(raw);
@@ -182,11 +183,13 @@
     // main pour qu'une voix française reproduise au mieux la prononciation
     // wolof traditionnelle (voyelles longues, consonnes appuyées, « x »
     // guttural rendu par le r français…).
-    const text = item.tts || (item.phon ? item.phon.replace(/\(.*?\)/g, "").replace(/-/g, "") : null);
+    const text = APP_CONFIG.ttsSpeakTarget
+      ? item.wo
+      : item.tts || (item.phon ? item.phon.replace(/\(.*?\)/g, "").replace(/-/g, "") : null);
     if (!text) return;
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "fr-FR";
-    utter.rate = 0.8;
+    utter.lang = APP_CONFIG.ttsLang;
+    utter.rate = APP_CONFIG.ttsSpeakTarget ? 0.9 : 0.8;
     window.speechSynthesis.speak(utter);
   }
 
@@ -211,15 +214,8 @@
     return btn;
   }
 
-  /* ---------- Fausses orthographes ---------- */
-
-  const SPELLING_SWAPS = [
-    [/ë/g, "e"], [/é/g, "e"], [/à/g, "a"], [/ó/g, "o"],
-    [/ñ/g, "gn"], [/ñ/g, "n"], [/x/g, "kh"], [/j/g, "dj"],
-    [/aa/g, "a"], [/ee/g, "e"], [/oo/g, "o"], [/uu/g, "u"],
-    [/kk/g, "k"], [/tt/g, "t"], [/nn/g, "n"], [/gg/g, "g"], [/mm/g, "m"],
-    [/w/g, "ou"], [/u/g, "ou"], [/c/g, "tch"]
-  ];
+  /* ---------- Fausses orthographes (SPELLING_SWAPS vient des données,
+   * propre à chaque langue) ---------- */
 
   function misspellings(word, count) {
     const out = new Set();
@@ -716,7 +712,7 @@
     const bar = $("feedback-bar");
     bar.classList.add(ok ? "good" : "bad");
     const msg = ok
-      ? shuffle(["Baax na ! (C'est bien !)", "Excellent !", "Waaw, c'est ça !", "Bravo !"])[0]
+      ? shuffle(APP_CONFIG.praise)[0]
       : "Pas tout à fait…";
     $("feedback-msg").innerHTML =
       `${msg}` +
@@ -1046,7 +1042,7 @@
     choice(zone, ex) {
       const { item, pool, direction } = ex;
       const wo2fr = direction === "wo2fr";
-      zone.appendChild(el("h2", null, wo2fr ? "Que veut dire cette phrase ?" : "Comment dit-on en wolof… ?"));
+      zone.appendChild(el("h2", null, wo2fr ? "Que veut dire cette phrase ?" : `Comment dit-on en ${APP_CONFIG.langName}… ?`));
 
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", wo2fr ? item.wo : item.fr));
@@ -1120,7 +1116,7 @@
     /* Construire la phrase wolof avec une banque de mots. */
     build(zone, ex) {
       const { item } = ex;
-      zone.appendChild(el("h2", null, "Écris cette phrase en wolof"));
+      zone.appendChild(el("h2", null, `Écris cette phrase en ${APP_CONFIG.langName}`));
       // Pas de prononciation ici : elle révélerait la réponse.
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", item.fr));
@@ -1178,7 +1174,7 @@
     /* Écrire la traduction au clavier, avec aide pour les lettres wolof. */
     type(zone, ex) {
       const { item } = ex;
-      zone.appendChild(el("h2", null, "Écris en wolof"));
+      zone.appendChild(el("h2", null, `Écris en ${APP_CONFIG.langName}`));
       // Pas de prononciation ici : elle révélerait la réponse.
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", item.fr));
@@ -1186,14 +1182,14 @@
 
       const input = el("textarea", "type-input");
       input.rows = 2;
-      input.placeholder = "Écris ta réponse en wolof…";
+      input.placeholder = `Écris ta réponse en ${APP_CONFIG.langName}…`;
       input.addEventListener("input", () => {
         $("btn-check").disabled = input.value.trim() === "";
       });
       zone.appendChild(input);
 
       const chars = el("div", "special-chars");
-      ["à", "é", "ë", "ó", "ñ", "Ñ"].forEach((ch) => {
+      APP_CONFIG.specialChars.forEach((ch) => {
         const b = el("button", "special-char", ch);
         b.type = "button";
         b.addEventListener("click", () => {
@@ -1205,7 +1201,7 @@
         chars.appendChild(b);
       });
       zone.appendChild(chars);
-      zone.appendChild(el("p", "hint", "Astuce : utilise les boutons ci-dessus pour les lettres spéciales du wolof."));
+      zone.appendChild(el("p", "hint", `Astuce : utilise les boutons ci-dessus pour les lettres spéciales du ${APP_CONFIG.langName}.`));
       input.focus();
 
       current = {
@@ -1296,7 +1292,7 @@
     const u = user();
     const zone = $("convo-list");
     zone.innerHTML = "";
-    const unlocked = Boolean(u.exams["salutations"]);
+    const unlocked = Boolean(u.exams[UNITS[0].id]);
     const learned = learnedUnits().length;
     const poolSize = CONVO_BLOCKS.filter((b) => learnedUnits().some((x) => x.id === b.req)).length;
 
@@ -1312,7 +1308,7 @@
       row.innerHTML =
         `<span class="mode-emoji">${unlocked ? c.emoji : "🔒"}</span>` +
         `<span class="mode-info"><b>${c.title}</b>` +
-        `<small>${unlocked ? c.sub : "Réussis l'examen « Salutations » pour débloquer les conversations"}</small></span>`;
+        `<small>${unlocked ? c.sub : `Réussis l'examen « ${UNITS[0].title} » pour débloquer les conversations`}</small></span>`;
       if (unlocked) row.addEventListener("click", () => startConvo(generateConvo(c.hard)));
       else row.disabled = true;
       zone.appendChild(row);
@@ -1410,9 +1406,9 @@
       // Mode difficile : on écrit la réponse soi-même.
       const input = el("textarea", "type-input");
       input.rows = 2;
-      input.placeholder = "Écris ta réponse en wolof…";
+      input.placeholder = `Écris ta réponse en ${APP_CONFIG.langName}…`;
       const chars = el("div", "special-chars");
-      ["à", "é", "ë", "ó", "ñ", "Ñ"].forEach((ch) => {
+      APP_CONFIG.specialChars.forEach((ch) => {
         const b = el("button", "special-char", ch);
         b.type = "button";
         b.addEventListener("click", () => {

@@ -9,6 +9,28 @@
  *   alt  — autres réponses acceptées à l'écrit (facultatif)
  */
 
+/* Configuration de la langue cible (le moteur js/app.js est partagé
+ * entre les versions wolof et brésilienne). */
+const APP_CONFIG = {
+  storageKey: "jang-wolof-v2",
+  legacyKey: "jang-wolof-progress",
+  langName: "wolof",
+  ttsSpeakTarget: false, // pas de voix wolof : on lit le guide tts avec une voix française
+  ttsLang: "fr-FR",
+  specialChars: ["à", "é", "ë", "ó", "ñ", "Ñ"],
+  praise: ["Baax na ! (C'est bien !)", "Excellent !", "Waaw, c'est ça !", "Bravo !"]
+};
+
+/* Fausses orthographes : transformations qui fabriquent les pièges
+ * de l'exercice « Choisis la bonne orthographe ». */
+const SPELLING_SWAPS = [
+  [/ë/g, "e"], [/é/g, "e"], [/à/g, "a"], [/ó/g, "o"],
+  [/ñ/g, "gn"], [/ñ/g, "n"], [/x/g, "kh"], [/j/g, "dj"],
+  [/aa/g, "a"], [/ee/g, "e"], [/oo/g, "o"], [/uu/g, "u"],
+  [/kk/g, "k"], [/tt/g, "t"], [/nn/g, "n"], [/gg/g, "g"], [/mm/g, "m"],
+  [/w/g, "ou"], [/u/g, "ou"], [/c/g, "tch"]
+];
+
 const UNITS = [
   {
     id: "salutations",
