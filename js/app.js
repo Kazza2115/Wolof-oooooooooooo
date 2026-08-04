@@ -115,10 +115,36 @@
     return db;
   }
 
+  let cloudPushTimer = null;
+
+  function scheduleCloudPush() {
+    if (typeof CLOUD === "undefined" || !CLOUD.hasSession()) return;
+    const p = db.currentUser ? db.users[db.currentUser] : null;
+    if (!p || !p.cloudEmail || p.cloudEmail !== CLOUD.email()) return;
+    clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(() => {
+      p.updatedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) { /* plein */ }
+      CLOUD.pushProfile(p).catch(() => { /* hors ligne : on repoussera plus tard */ });
+    }, 2500);
+  }
+
   function saveDB() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     } catch (e) { /* stockage indisponible : la session reste en mémoire */ }
+    scheduleCloudPush();
+  }
+
+  /* Fusion de deux profils (local/cloud) : pour chaque langue, on garde
+   * la progression qui a le plus de points. */
+  function mergeProfiles(a, b) {
+    const merged = { ...a, ...b, langs: { ...(a.langs || {}) } };
+    for (const [langId, prog] of Object.entries(b.langs || {})) {
+      const mine = merged.langs[langId];
+      if (!mine || (prog.xp || 0) >= (mine.xp || 0)) merged.langs[langId] = prog;
+    }
+    return merged;
   }
 
   let db = loadDB();
@@ -531,7 +557,7 @@
 
   function updateCreateButton() {
     $("btn-create-account").disabled =
-      $("auth-name").value.trim().length < 2 || $("auth-pass").value.length < 4;
+      $("auth-name").value.trim().length < 2 || $("auth-pass").value.length < 6;
   }
   $("auth-name").addEventListener("input", updateCreateButton);
   $("auth-pass").addEventListener("input", updateCreateButton);
@@ -539,7 +565,7 @@
   $("btn-create-account").addEventListener("click", async () => {
     const name = $("auth-name").value.trim();
     const pass = $("auth-pass").value;
-    if (name.length < 2 || pass.length < 4) return;
+    if (name.length < 2 || pass.length < 6) return;
     if (db.users[name]) {
       alert("Ce nom de chasseur existe déjà sur cet appareil.");
       return;
@@ -547,8 +573,61 @@
     const u = freshUser(name, chosenAvatar);
     const salt = randomSalt();
     u.pass = { salt, hash: await hashPassword(pass, salt) };
+
+    const email = $("auth-email").value.trim();
+    if (email) {
+      if (pass.length < 6) {
+        alert("Pour un compte en ligne, le mot de passe doit faire au moins 6 caractères.");
+        return;
+      }
+      const r = await CLOUD.signup(email, pass, u);
+      if (r.ok) {
+        u.cloudEmail = email;
+      } else {
+        alert(r.error + "\nLe compte est créé sur cet appareil seulement — tu pourras l'associer plus tard depuis la fenêtre de statut.");
+      }
+    }
     db.users[name] = u;
     openProfile(name);
+  });
+
+  /* Connexion avec un compte en ligne : récupère le profil du cloud. */
+  $("btn-show-cloud").addEventListener("click", () => {
+    $("cloud-login").classList.toggle("hidden");
+    if (!$("cloud-login").classList.contains("hidden")) $("cloud-email").focus();
+  });
+
+  $("btn-cloud-login").addEventListener("click", async () => {
+    const email = $("cloud-email").value.trim();
+    const pass = $("cloud-pass").value;
+    const errZone = $("cloud-error");
+    errZone.classList.add("hidden");
+    if (!email || !pass) return;
+    $("btn-cloud-login").disabled = true;
+    try {
+      const r = await CLOUD.login(email, pass);
+      if (!r.ok) {
+        errZone.textContent = r.error;
+        errZone.classList.remove("hidden");
+        return;
+      }
+      const cp = r.profile || await CLOUD.fetchProfile();
+      if (!cp || !cp.name) {
+        errZone.textContent = "Ce compte en ligne ne contient pas encore de progression : crée d'abord ton chasseur puis associe-le depuis la fenêtre de statut.";
+        errZone.classList.remove("hidden");
+        return;
+      }
+      const local = db.users[cp.name];
+      const merged = local ? mergeProfiles(local, cp) : cp;
+      merged.cloudEmail = email;
+      db.users[merged.name] = merged;
+      openProfile(merged.name);
+    } catch (e) {
+      errZone.textContent = "Connexion impossible : vérifie ta connexion internet.";
+      errZone.classList.remove("hidden");
+    } finally {
+      $("btn-cloud-login").disabled = false;
+    }
   });
 
   /* ---------- Écran de statut (Solo Leveling) ---------- */
@@ -598,6 +677,10 @@
       statLine("Leçons terminées", doneCount + " / " + UNITS.length * LESSONS_PER_UNIT) +
       statLine("Conversations réussies", "💬 " + (u.stats.convos || 0)) +
       statLine("Série de jours", "🔥 " + u.streak) +
+      `<div class="system-label" style="margin-top:18px">Synchronisation</div>` +
+      (prof.cloudEmail
+        ? `<div class="stat-line"><span>☁️ Compte en ligne</span><b>${escapeHtml(prof.cloudEmail)}</b></div>`
+        : `<div class="stat-line"><span>☁️ Compte en ligne</span><b>non associé</b></div>`) +
       `<div class="system-label" style="margin-top:18px">Classement de cet appareil</div>` +
       `<div class="board">${board}</div>` +
       `<div class="status-actions">` +
@@ -605,6 +688,7 @@
       `  <button id="btn-import" class="btn btn-system btn-small">Importer un code</button>` +
       `  <button id="btn-back-home" class="btn btn-system btn-small">← Retour</button>` +
       `  <button id="btn-password" class="btn btn-ghost-dark btn-small">🔐 ${prof.pass ? "Changer" : "Définir"} le mot de passe</button>` +
+      (prof.cloudEmail ? "" : `  <button id="btn-cloud-link" class="btn btn-system btn-small">☁️ Associer à un compte en ligne</button>`) +
       `  <button id="btn-logout" class="btn btn-ghost-dark btn-small">Se déconnecter</button>` +
       `  <button id="btn-delete" class="btn btn-ghost-dark btn-small">Supprimer ce compte</button>` +
       `</div>`;
@@ -616,16 +700,44 @@
         if (current === null) return;
         if (!(await checkPassword(prof, current))) { alert("Mot de passe incorrect."); return; }
       }
-      const next = prompt("Nouveau mot de passe (4 caractères minimum) :");
+      const next = prompt("Nouveau mot de passe (6 caractères minimum) :");
       if (next === null) return;
-      if (next.length < 4) { alert("Trop court : 4 caractères minimum."); return; }
+      if (next.length < 6) { alert("Trop court : 6 caractères minimum."); return; }
       const salt = randomSalt();
       prof.pass = { salt, hash: await hashPassword(next, salt) };
       saveDB();
       alert("Mot de passe enregistré ! Il sera demandé à la prochaine connexion.");
       renderStatus();
     });
+    const linkBtn = $("btn-cloud-link");
+    if (linkBtn) linkBtn.addEventListener("click", async () => {
+      const email = prompt("Ton e-mail (il servira à te connecter partout) :");
+      if (!email || !email.trim()) return;
+      const pass = prompt("Mot de passe du compte en ligne (6 caractères minimum) :");
+      if (!pass) return;
+      if (pass.length < 6) { alert("Trop court : 6 caractères minimum."); return; }
+      prof.updatedAt = Date.now();
+      let r = await CLOUD.signup(email.trim(), pass, prof);
+      if (!r.ok && /déjà/.test(r.error)) {
+        // Compte existant : on se connecte puis on fusionne
+        const l = await CLOUD.login(email.trim(), pass);
+        if (!l.ok) { alert(l.error); return; }
+        const cp = l.profile || await CLOUD.fetchProfile();
+        if (cp && cp.langs) {
+          const merged = mergeProfiles(prof, cp);
+          merged.name = prof.name;
+          Object.assign(prof, merged);
+        }
+        r = { ok: await CLOUD.pushProfile(prof) };
+      }
+      if (!r.ok) { alert(r.error || "Association impossible pour le moment."); return; }
+      prof.cloudEmail = email.trim();
+      saveDB();
+      alert("Compte associé ! Ta progression se synchronise maintenant en ligne.");
+      renderStatus();
+    });
     $("btn-logout").addEventListener("click", () => {
+      if (typeof CLOUD !== "undefined") CLOUD.logout();
       db.currentUser = null;
       saveDB();
       renderAuth();
@@ -1794,12 +1906,31 @@
     });
   });
 
+  /* Au lancement, si le profil est lié à un compte en ligne, on adopte
+   * la version la plus récente (cloud ou locale). */
+  async function pullCloudProfile() {
+    const p = profile();
+    if (typeof CLOUD === "undefined" || !p || !p.cloudEmail || !CLOUD.hasSession()) return;
+    if (CLOUD.email() !== p.cloudEmail) return;
+    try {
+      const cp = await CLOUD.fetchProfile();
+      if (cp && cp.name === p.name && (cp.updatedAt || 0) > (p.updatedAt || 0)) {
+        db.users[p.name] = { ...cp, cloudEmail: p.cloudEmail };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) { /* plein */ }
+        if (!screens.home.classList.contains("hidden")) renderHome();
+      } else if (cp === null || (p.updatedAt || 0) > (cp && cp.updatedAt || 0)) {
+        CLOUD.pushProfile(p).catch(() => {});
+      }
+    } catch (e) { /* hors ligne : la version locale fait foi */ }
+  }
+
   /* ---------- Démarrage ---------- */
 
   setLanguage(db.lang);
   if (profile()) {
     renderHome();
     showScreen("home");
+    pullCloudProfile();
   } else {
     renderAuth();
     showScreen("auth");
