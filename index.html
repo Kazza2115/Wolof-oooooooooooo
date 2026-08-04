@@ -36,11 +36,22 @@
       <div id="auth-create" class="auth-create">
         <label class="system-label" for="auth-name">Nouveau chasseur</label>
         <input id="auth-name" class="system-input" maxlength="16" placeholder="Ton nom de chasseur…" autocomplete="off">
-        <input id="auth-pass" type="password" class="system-input" maxlength="32" placeholder="Choisis un mot de passe (4 caractères min.)…" autocomplete="new-password">
+        <input id="auth-pass" type="password" class="system-input" maxlength="32" placeholder="Choisis un mot de passe (6 caractères min.)…" autocomplete="new-password">
+        <input id="auth-email" type="email" class="system-input" maxlength="60" placeholder="E-mail (optionnel — pour te connecter partout)" autocomplete="email">
         <div id="auth-avatars" class="avatar-row"></div>
         <button id="btn-create-account" class="btn btn-system" disabled>Créer mon compte</button>
       </div>
-      <p class="system-note">Ton compte est protégé par ton mot de passe sur cet appareil. Depuis la fenêtre de statut, copie ton code de sauvegarde pour retrouver ta progression sur un autre téléphone.</p>
+      <button id="btn-show-cloud" class="btn btn-ghost-dark btn-small" type="button">☁️ Se connecter avec mon compte en ligne</button>
+      <div id="cloud-login" class="auth-login hidden">
+        <label class="system-label" for="cloud-email">Compte en ligne</label>
+        <input id="cloud-email" type="email" class="system-input" maxlength="60" placeholder="Ton e-mail…" autocomplete="email">
+        <input id="cloud-pass" type="password" class="system-input" maxlength="32" placeholder="Ton mot de passe…" autocomplete="current-password">
+        <p id="cloud-error" class="auth-error hidden"></p>
+        <div class="auth-login-actions">
+          <button id="btn-cloud-login" class="btn btn-system" type="button">Se connecter</button>
+        </div>
+      </div>
+      <p class="system-note">Avec un e-mail, ton compte se synchronise en ligne : connecte-toi depuis n'importe quel appareil et retrouve toute ta progression. Sans e-mail, il reste sur cet appareil (code de sauvegarde disponible dans la fenêtre de statut).</p>
     </section>
   </main>
 
@@ -153,6 +164,7 @@
     </div>
   </div>
 
+  <script src="js/cloud.js"></script>
   <script src="js/audio-map.js"></script>
   <script src="js/data.js"></script>
   <script src="js/data-br.js"></script>
