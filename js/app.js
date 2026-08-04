@@ -35,7 +35,32 @@
   const STORAGE_KEY = "jang-langs-v3";
 
   function freshUser(name, avatar) {
-    return { name, avatar, createdAt: new Date().toISOString(), langs: {} };
+    return { name, avatar, createdAt: new Date().toISOString(), pass: null, langs: {} };
+  }
+
+  /* ---------- Mot de passe (haché, jamais stocké en clair) ---------- */
+
+  function randomSalt() {
+    const a = new Uint8Array(12);
+    crypto.getRandomValues(a);
+    return [...a].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function hashPassword(pass, salt) {
+    const data = new TextEncoder().encode(salt + ":" + pass);
+    if (crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    // Repli hors contexte sécurisé (ouverture en file://)
+    let h = 5381;
+    for (const c of data) h = ((h * 33) ^ c) >>> 0;
+    return "djb2:" + h.toString(16);
+  }
+
+  async function checkPassword(profileObj, pass) {
+    if (!profileObj.pass) return true;
+    return (await hashPassword(pass, profileObj.pass.salt)) === profileObj.pass.hash;
   }
 
   function freshProgress() {
@@ -432,15 +457,13 @@
         const rank = rankFor(langXp(u));
         const row = el("button", "profile-row",
           `<span class="profile-avatar">${u.avatar}</span>` +
-          `<span class="profile-name">${escapeHtml(u.name)}</span>` +
+          `<span class="profile-name">${escapeHtml(u.name)}${u.pass ? ' <span class="profile-lock">🔐</span>' : ""}</span>` +
           `<span class="rank-tag" style="color:${rank.color};border-color:${rank.color}">${rank.key}</span>` +
           `<span class="profile-xp">⚡ ${totalXp(u)}</span>`);
         row.type = "button";
         row.addEventListener("click", () => {
-          db.currentUser = name;
-          saveDB();
-          renderHome();
-          showScreen("home");
+          if (u.pass) showLoginFor(name);
+          else openProfile(name);
         });
         listZone.appendChild(row);
       }
@@ -459,25 +482,73 @@
     });
 
     $("auth-name").value = "";
+    $("auth-pass").value = "";
+    $("auth-login").classList.add("hidden");
     $("btn-create-account").disabled = true;
   }
 
-  $("auth-name").addEventListener("input", () => {
-    $("btn-create-account").disabled = $("auth-name").value.trim().length < 2;
-  });
-
-  $("btn-create-account").addEventListener("click", () => {
-    const name = $("auth-name").value.trim();
-    if (name.length < 2) return;
-    if (db.users[name]) {
-      alert("Ce nom de chasseur existe déjà sur cet appareil.");
-      return;
-    }
-    db.users[name] = freshUser(name, chosenAvatar);
+  function openProfile(name) {
     db.currentUser = name;
     saveDB();
     renderHome();
     showScreen("home");
+  }
+
+  let pendingLogin = null;
+
+  function showLoginFor(name) {
+    pendingLogin = name;
+    $("auth-login-label").textContent = `Mot de passe de ${name}`;
+    $("auth-login-pass").value = "";
+    $("auth-login-error").classList.add("hidden");
+    $("auth-login").classList.remove("hidden");
+    $("auth-login-pass").focus();
+  }
+
+  async function tryLogin() {
+    const u = db.users[pendingLogin];
+    if (!u) return;
+    if (await checkPassword(u, $("auth-login-pass").value)) {
+      openProfile(pendingLogin);
+    } else {
+      const err = $("auth-login-error");
+      err.classList.remove("hidden");
+      err.classList.add("shake");
+      $("auth-login-pass").classList.add("shake");
+      setTimeout(() => {
+        err.classList.remove("shake");
+        $("auth-login-pass").classList.remove("shake");
+      }, 450);
+    }
+  }
+
+  $("btn-login").addEventListener("click", tryLogin);
+  $("auth-login-pass").addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin(); });
+  $("btn-login-cancel").addEventListener("click", () => {
+    pendingLogin = null;
+    $("auth-login").classList.add("hidden");
+  });
+
+  function updateCreateButton() {
+    $("btn-create-account").disabled =
+      $("auth-name").value.trim().length < 2 || $("auth-pass").value.length < 4;
+  }
+  $("auth-name").addEventListener("input", updateCreateButton);
+  $("auth-pass").addEventListener("input", updateCreateButton);
+
+  $("btn-create-account").addEventListener("click", async () => {
+    const name = $("auth-name").value.trim();
+    const pass = $("auth-pass").value;
+    if (name.length < 2 || pass.length < 4) return;
+    if (db.users[name]) {
+      alert("Ce nom de chasseur existe déjà sur cet appareil.");
+      return;
+    }
+    const u = freshUser(name, chosenAvatar);
+    const salt = randomSalt();
+    u.pass = { salt, hash: await hashPassword(pass, salt) };
+    db.users[name] = u;
+    openProfile(name);
   });
 
   /* ---------- Écran de statut (Solo Leveling) ---------- */
@@ -533,11 +604,27 @@
       `  <button id="btn-export" class="btn btn-system btn-small">Copier mon code de sauvegarde</button>` +
       `  <button id="btn-import" class="btn btn-system btn-small">Importer un code</button>` +
       `  <button id="btn-back-home" class="btn btn-system btn-small">← Retour</button>` +
-      `  <button id="btn-logout" class="btn btn-ghost-dark btn-small">Changer de chasseur</button>` +
+      `  <button id="btn-password" class="btn btn-ghost-dark btn-small">🔐 ${prof.pass ? "Changer" : "Définir"} le mot de passe</button>` +
+      `  <button id="btn-logout" class="btn btn-ghost-dark btn-small">Se déconnecter</button>` +
       `  <button id="btn-delete" class="btn btn-ghost-dark btn-small">Supprimer ce compte</button>` +
       `</div>`;
 
     $("btn-back-home").addEventListener("click", () => { renderHome(); showScreen("home"); });
+    $("btn-password").addEventListener("click", async () => {
+      if (prof.pass) {
+        const current = prompt("Mot de passe actuel :");
+        if (current === null) return;
+        if (!(await checkPassword(prof, current))) { alert("Mot de passe incorrect."); return; }
+      }
+      const next = prompt("Nouveau mot de passe (4 caractères minimum) :");
+      if (next === null) return;
+      if (next.length < 4) { alert("Trop court : 4 caractères minimum."); return; }
+      const salt = randomSalt();
+      prof.pass = { salt, hash: await hashPassword(next, salt) };
+      saveDB();
+      alert("Mot de passe enregistré ! Il sera demandé à la prochaine connexion.");
+      renderStatus();
+    });
     $("btn-logout").addEventListener("click", () => {
       db.currentUser = null;
       saveDB();

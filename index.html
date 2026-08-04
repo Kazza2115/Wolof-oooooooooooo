@@ -21,13 +21,26 @@
       <h1 class="system-heading">Bienvenue, Chasseur</h1>
       <p class="system-sub" id="auth-sub">Apprends une langue, gagne des points, monte en rang.</p>
       <div id="auth-profiles" class="auth-profiles"></div>
+
+      <!-- Connexion à un compte protégé -->
+      <div id="auth-login" class="auth-login hidden">
+        <label class="system-label" id="auth-login-label" for="auth-login-pass">Mot de passe</label>
+        <input id="auth-login-pass" type="password" class="system-input" maxlength="32" placeholder="Ton mot de passe…" autocomplete="current-password">
+        <p id="auth-login-error" class="auth-error hidden">Mot de passe incorrect</p>
+        <div class="auth-login-actions">
+          <button id="btn-login" class="btn btn-system">Se connecter</button>
+          <button id="btn-login-cancel" class="btn btn-ghost-dark btn-small">Annuler</button>
+        </div>
+      </div>
+
       <div id="auth-create" class="auth-create">
         <label class="system-label" for="auth-name">Nouveau chasseur</label>
         <input id="auth-name" class="system-input" maxlength="16" placeholder="Ton nom de chasseur…" autocomplete="off">
+        <input id="auth-pass" type="password" class="system-input" maxlength="32" placeholder="Choisis un mot de passe (4 caractères min.)…" autocomplete="new-password">
         <div id="auth-avatars" class="avatar-row"></div>
         <button id="btn-create-account" class="btn btn-system" disabled>Créer mon compte</button>
       </div>
-      <p class="system-note">Les données sont enregistrées sur cet appareil. Depuis la fenêtre de statut, tu peux copier un code de sauvegarde pour retrouver ta progression sur un autre téléphone.</p>
+      <p class="system-note">Ton compte est protégé par ton mot de passe sur cet appareil. Depuis la fenêtre de statut, copie ton code de sauvegarde pour retrouver ta progression sur un autre téléphone.</p>
     </section>
   </main>
 
