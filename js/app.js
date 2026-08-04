@@ -24,11 +24,20 @@
 
   /* ---------- Langues disponibles ---------- */
 
-  const LANGS = { wolof: LANG_WOLOF, br: LANG_BR };
+  const LANGS = { wolof: LANG_WOLOF, br: LANG_BR, fr: LANG_FR };
 
   // Réassignés par setLanguage() selon la langue choisie.
   let APP_CONFIG, UNITS, RANKS, SPELLING_SWAPS, LETTER_NOTES, DISTRACTOR_WORDS,
       NPC_NAMES, CONVO_INTROS, CONVO_BLOCKS;
+
+  /* Traduction de l'interface : le français est la langue par défaut,
+   * chaque cours peut fournir un dictionnaire APP_CONFIG.ui qui remplace
+   * les textes (ex. cours de français => interface en portugais). */
+  function t(key, fallback, vars) {
+    let out = (APP_CONFIG && APP_CONFIG.ui && APP_CONFIG.ui[key]) || fallback;
+    if (vars) for (const [k, v] of Object.entries(vars)) out = out.split("{" + k + "}").join(v);
+    return out;
+  }
 
   /* ---------- Comptes et progression (localStorage) ---------- */
 
@@ -253,6 +262,12 @@
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
+  function phoneticEl(text) {
+    const n = el("p", "phonetic", text);
+    n.dataset.label = t("pronLabel", "🗣 prononciation");
+    return n;
+  }
+
   function el(tag, className, html) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -292,6 +307,40 @@
     setText("hero-title", APP_CONFIG.heroTitle);
     setText("hero-sub", APP_CONFIG.heroSub);
     setText("auth-sub", APP_CONFIG.authSub);
+    // Textes statiques traduits (interface en portugais pour le cours de français)
+    const sq = (sel, txt) => { const n = document.querySelector(sel); if (n) n.textContent = txt; };
+    sq("#btn-check", t("check", "Vérifier"));
+    sq("#btn-skip", t("skip", "Passer"));
+    if ($("btn-continue") && !$("btn-continue").textContent.trim()) {} // géré dynamiquement
+    sq("#btn-continue", t("continue", "Continuer"));
+    sq("#btn-mode-drill b", t("modeDrill", "Apprentissage en chaîne"));
+    sq("#btn-mode-drill small", t("modeDrillSub", "Répète jusqu'à la maîtrise totale"));
+    sq("#btn-mode-convo b", t("modeConvo", "Conversation"));
+    sq("#btn-mode-convo small", t("modeConvoSub", "Apprends à répondre pour de vrai"));
+    sq("#screen-drill-picker .picker-title", t("drillTitle", "🔁 Apprentissage en chaîne"));
+    sq("#screen-drill-picker .picker-sub", t("drillSub", "Choisis une unité : chaque mot devra être réussi plusieurs fois d'affilée. Une erreur, et son compteur repart à zéro !"));
+    sq("#screen-convo-picker .picker-title", t("convoTitle", "💬 Conversations"));
+    sq("#screen-convo-picker .picker-sub", t("convoSub", "Mets en pratique ce que tu as appris dans de vrais dialogues générés au hasard."));
+    sq("#screen-auth .system-title", t("systemWord", "⚔ SYSTÈME"));
+    sq("#screen-auth .system-heading", t("authWelcome", "Bienvenue, Chasseur"));
+    sq("#screen-auth .system-label[for=auth-name]", t("newHunter", "Nouveau chasseur"));
+    const ph = (id, txt) => { const n = $(id); if (n) n.placeholder = txt; };
+    ph("auth-name", t("phName", "Ton nom de chasseur…"));
+    ph("auth-pass", t("phPass", "Choisis un mot de passe (6 caractères min.)…"));
+    ph("auth-email", t("phEmail", "E-mail (optionnel — pour te connecter partout)"));
+    ph("auth-login-pass", t("phYourPass", "Ton mot de passe…"));
+    ph("cloud-email", t("phCloudEmail", "Ton e-mail…"));
+    ph("cloud-pass", t("phYourPass", "Ton mot de passe…"));
+    sq("#btn-create-account", t("createAccount", "Créer mon compte"));
+    sq("#btn-login", t("logIn", "Se connecter"));
+    sq("#btn-login-cancel", t("cancel", "Annuler"));
+    sq("#btn-show-cloud", t("cloudLoginBtn", "☁️ Se connecter avec mon compte en ligne"));
+    sq("#btn-cloud-login", t("logIn", "Se connecter"));
+    sq("#auth-login-error", t("wrongPass", "Mot de passe incorrect"));
+    sq("#screen-auth .system-note", t("authNote", "Avec un e-mail, ton compte se synchronise en ligne : connecte-toi depuis n'importe quel appareil et retrouve toute ta progression. Sans e-mail, il reste sur cet appareil (code de sauvegarde disponible dans la fenêtre de statut)."));
+    sq(".rankup-label", t("rankupLabel", "⚔ LE SYSTÈME A PARLÉ"));
+    sq(".rankup-title", t("rankupTitle", "MONTÉE EN RANG"));
+    sq("#btn-rankup-close", t("arise", "LEVEZ-VOUS"));
     // Boutons du sélecteur de langue
     document.querySelectorAll("#lang-switch .lang-chip").forEach((b) => {
       b.classList.toggle("active", b.dataset.lang === db.lang);
@@ -477,7 +526,7 @@
     listZone.innerHTML = "";
     const names = Object.keys(db.users);
     if (names.length) {
-      listZone.appendChild(el("div", "system-label", "Reprendre une partie"));
+      listZone.appendChild(el("div", "system-label", t("resume", "Reprendre une partie")));
       for (const name of names) {
         const u = db.users[name];
         const rank = rankFor(langXp(u));
@@ -660,37 +709,37 @@
       }).join("");
 
     $("status-window").innerHTML =
-      `<div class="system-title">⚔ FENÊTRE DE STATUT</div>` +
+      `<div class="system-title">${t("statusTitle", "⚔ FENÊTRE DE STATUT")}</div>` +
       `<div class="status-head">` +
       `  <div class="status-avatar">${prof.avatar}</div>` +
       `  <div><div class="status-name">${escapeHtml(prof.name)} <span class="rank-tag">${APP_CONFIG.chipLabel}</span></div>` +
-      `  <div class="status-rank" style="color:${rank.color};text-shadow:0 0 18px ${rank.color}">RANG ${rank.key}</div>` +
+      `  <div class="status-rank" style="color:${rank.color};text-shadow:0 0 18px ${rank.color}">${t("rankWord", "RANG")} ${rank.key}</div>` +
       `  <div class="status-rankname">${rank.name}</div></div>` +
       `</div>` +
       `<div class="rank-progress">` +
       `  <div class="rank-progress-track"><div class="rank-progress-fill" style="width:${pct}%;background:${rank.color};box-shadow:0 0 12px ${rank.color}"></div></div>` +
-      `  <div class="rank-progress-label">${next ? `⚡ ${u.xp} / ${next.min} pts — prochain rang : ${next.key}` : `⚡ ${u.xp} pts — rang maximal atteint 👑`}</div>` +
+      `  <div class="rank-progress-label">${next ? `⚡ ${u.xp} / ${next.min} pts — ${t("nextRankLabel", "prochain rang")} : ${next.key}` : `⚡ ${u.xp} pts — ${t("maxRank", "rang maximal atteint 👑")}`}</div>` +
       `</div>` +
-      statLine("Bonnes réponses", u.stats.correct) +
-      statLine("Meilleur combo", "⚡ x" + u.stats.bestCombo) +
-      statLine("Précision", accuracy + " %") +
-      statLine("Leçons terminées", doneCount + " / " + UNITS.length * LESSONS_PER_UNIT) +
-      statLine("Conversations réussies", "💬 " + (u.stats.convos || 0)) +
-      statLine("Série de jours", "🔥 " + u.streak) +
-      `<div class="system-label" style="margin-top:18px">Synchronisation</div>` +
+      statLine(t("goodAnswers", "Bonnes réponses"), u.stats.correct) +
+      statLine(t("bestCombo", "Meilleur combo"), "⚡ x" + u.stats.bestCombo) +
+      statLine(t("precision", "Précision"), accuracy + " %") +
+      statLine(t("lessonsDone", "Leçons terminées"), doneCount + " / " + UNITS.length * LESSONS_PER_UNIT) +
+      statLine(t("convosOk", "Conversations réussies"), "💬 " + (u.stats.convos || 0)) +
+      statLine(t("dayStreak", "Série de jours"), "🔥 " + u.streak) +
+      `<div class="system-label" style="margin-top:18px">${t("sync", "Synchronisation")}</div>` +
       (prof.cloudEmail
-        ? `<div class="stat-line"><span>☁️ Compte en ligne</span><b>${escapeHtml(prof.cloudEmail)}</b></div>`
-        : `<div class="stat-line"><span>☁️ Compte en ligne</span><b>non associé</b></div>`) +
-      `<div class="system-label" style="margin-top:18px">Classement de cet appareil</div>` +
+        ? `<div class="stat-line"><span>${t("cloudAcct", "☁️ Compte en ligne")}</span><b>${escapeHtml(prof.cloudEmail)}</b></div>`
+        : `<div class="stat-line"><span>${t("cloudAcct", "☁️ Compte en ligne")}</span><b>${t("notLinked", "non associé")}</b></div>`) +
+      `<div class="system-label" style="margin-top:18px">${t("board", "Classement de cet appareil")}</div>` +
       `<div class="board">${board}</div>` +
       `<div class="status-actions">` +
-      `  <button id="btn-export" class="btn btn-system btn-small">Copier mon code de sauvegarde</button>` +
-      `  <button id="btn-import" class="btn btn-system btn-small">Importer un code</button>` +
-      `  <button id="btn-back-home" class="btn btn-system btn-small">← Retour</button>` +
-      `  <button id="btn-password" class="btn btn-ghost-dark btn-small">🔐 ${prof.pass ? "Changer" : "Définir"} le mot de passe</button>` +
-      (prof.cloudEmail ? "" : `  <button id="btn-cloud-link" class="btn btn-system btn-small">☁️ Associer à un compte en ligne</button>`) +
-      `  <button id="btn-logout" class="btn btn-ghost-dark btn-small">Se déconnecter</button>` +
-      `  <button id="btn-delete" class="btn btn-ghost-dark btn-small">Supprimer ce compte</button>` +
+      `  <button id="btn-export" class="btn btn-system btn-small">${t("copyCode", "Copier mon code de sauvegarde")}</button>` +
+      `  <button id="btn-import" class="btn btn-system btn-small">${t("importCode", "Importer un code")}</button>` +
+      `  <button id="btn-back-home" class="btn btn-system btn-small">${t("back", "← Retour")}</button>` +
+      `  <button id="btn-password" class="btn btn-ghost-dark btn-small">🔐 ${prof.pass ? t("changePass", "Changer le mot de passe") : t("setPass", "Définir le mot de passe")}</button>` +
+      (prof.cloudEmail ? "" : `  <button id="btn-cloud-link" class="btn btn-system btn-small">${t("linkCloud", "☁️ Associer à un compte en ligne")}</button>`) +
+      `  <button id="btn-logout" class="btn btn-ghost-dark btn-small">${t("logout", "Se déconnecter")}</button>` +
+      `  <button id="btn-delete" class="btn btn-ghost-dark btn-small">${t("deleteAcct", "Supprimer ce compte")}</button>` +
       `</div>`;
 
     $("btn-back-home").addEventListener("click", () => { renderHome(); showScreen("home"); });
@@ -831,7 +880,7 @@
         bubble.type = "button";
         bubble.innerHTML =
           (done ? "👑" : unlocked ? unit.emoji : "🔒") +
-          `<span class="lesson-label">Leçon ${i + 1}</span>`;
+          `<span class="lesson-label">${t("lesson", "Leçon")} ${i + 1}</span>`;
         if (unlocked) {
           bubble.addEventListener("click", () => startLesson(unit, i));
         } else {
@@ -849,7 +898,7 @@
       examBubble.type = "button";
       examBubble.innerHTML =
         (passed ? "🏆" : examOpen ? "🎓" : "🔒") +
-        `<span class="lesson-label">Examen</span>`;
+        `<span class="lesson-label">${t("exam", "Examen")}</span>`;
       if (examOpen) {
         examBubble.addEventListener("click", () => startExam(unit));
       } else {
@@ -1005,10 +1054,10 @@
     bar.classList.add(ok ? "good" : "bad");
     const msg = ok
       ? shuffle(APP_CONFIG.praise)[0]
-      : "Pas tout à fait…";
+      : t("notQuite", "Pas tout à fait…");
     $("feedback-msg").innerHTML =
       `${msg}` +
-      (correctText ? `<small>Bonne réponse : <b>${correctText}</b></small>` : "") +
+      (correctText ? `<small>${t("goodAnswer", "Bonne réponse")} : <b>${correctText}</b></small>` : "") +
       (note ? `<small>${note}</small>` : "");
     $("btn-check").classList.add("hidden");
     $("btn-skip").classList.add("hidden");
@@ -1037,13 +1086,13 @@
         const m = session.mastery.get(wo) + 1;
         session.mastery.set(wo, m);
         masteryNote = m >= MASTERY_TARGET
-          ? `🔗 « ${wo} » est maîtrisé !`
-          : `🔗 Maîtrise de « ${wo} » : ${m}/${MASTERY_TARGET}`;
+          ? t("mastered", "🔗 « {w} » est maîtrisé !", { w: wo })
+          : t("masteryProgress", "🔗 Maîtrise de « {w} » : {m}/{t}", { w: wo, m, t: MASTERY_TARGET });
       }
       updateLessonBar();
       const comboNote = bonus
-        ? `⚡ +${gained} pts — COMBO x${session.combo} !`
-        : `⚡ +${gained} pts`;
+        ? t("comboPts", "⚡ +{p} pts — COMBO x{c} !", { p: gained, c: session.combo })
+        : t("plusPts", "⚡ +{p} pts", { p: gained });
       showFeedback(true, note ? correct : "", [comboNote, masteryNote, note].filter(Boolean).join(" · "));
     } else {
       session.combo = 0;
@@ -1053,7 +1102,7 @@
         // La chaîne se brise : le compteur du mot repart à zéro.
         if (session.currentEx.item) session.mastery.set(session.currentEx.item.wo, 0);
         updateLessonBar();
-        showFeedback(false, correct, "💥 La chaîne se brise : ce mot repart à zéro !");
+        showFeedback(false, correct, t("chainBreak", "💥 La chaîne se brise : ce mot repart à zéro !"));
         saveDB();
         return;
       }
@@ -1072,11 +1121,11 @@
         saveDB();
         const isExam = session.mode === "exam";
         $("feedback-msg").innerHTML = isExam
-          ? `❌ Examen échoué…<small>Bonne réponse : <b>${correct}</b></small><small>Révise l'unité puis retente ta chance !</small>`
+          ? `${t("examFailed", "❌ Examen échoué…")}<small>${t("goodAnswer", "Bonne réponse")} : <b>${correct}</b></small><small>${t("reviseRetry", "Révise l'unité puis retente ta chance !")}</small>`
           : $("feedback-msg").innerHTML;
-        $("btn-continue").textContent = isExam ? "Réessayer l'examen" : "Réessayer la leçon";
+        $("btn-continue").textContent = isExam ? t("retryExam", "Réessayer l'examen") : t("retryLesson", "Réessayer la leçon");
         $("btn-continue").onclick = () => {
-          $("btn-continue").textContent = "Continuer";
+          $("btn-continue").textContent = t("continue", "Continuer");
           $("btn-continue").onclick = advance;
           if (isExam) startExam(session.unit);
           else startLesson(session.unit, session.lessonIdx);
@@ -1094,7 +1143,7 @@
     session.combo = 0;
     session.perfect = false;
     updateLessonBar();
-    showFeedback(false, correct, "Exercice passé — pas de cœur perdu.");
+    showFeedback(false, correct, t("skipped", "Exercice passé — pas de cœur perdu."));
   }
 
   function advance() {
@@ -1117,24 +1166,24 @@
       u.exams[session.unit.id] = true;
       if (firstPass) earned += EXAM_BONUS;
       emoji = "🏆";
-      title = "Examen réussi !";
+      title = t("examPassed", "Examen réussi !");
       sub = `${session.unit.emoji} ${session.unit.title}` +
-        (firstPass ? ` · <b class="perfect">+${EXAM_BONUS} pts — unité suivante débloquée !</b>` : " · déjà validé");
+        (firstPass ? ` · <b class="perfect">${t("examUnlock", "+{n} pts — unité suivante débloquée !", { n: EXAM_BONUS })}</b>` : " · " + t("examAlready", "déjà validé"));
     } else if (session.mode === "drill") {
       earned += LESSON_BONUS;
       emoji = "🔗";
-      title = "Chaîne complète !";
-      sub = `${session.unit.emoji} ${session.unit.title} — les ${session.unit.items.length} mots sont rentrés !` +
-        (session.perfect ? ` · <b class="perfect">SANS CASSER LA CHAÎNE</b>` : "");
+      title = t("chainDone", "Chaîne complète !");
+      sub = `${session.unit.emoji} ${session.unit.title} — ${t("chainWords", "les {n} mots sont rentrés !", { n: session.unit.items.length })}` +
+        (session.perfect ? ` · <b class="perfect">${t("noChainBreak", "SANS CASSER LA CHAÎNE")}</b>` : "");
     } else {
       earned += LESSON_BONUS;
       if (session.perfect) earned += PERFECT_BONUS;
       markLessonDone(session.unit.id, session.lessonIdx);
       u.stats.lessons++;
       emoji = "🎉";
-      title = "Leçon terminée !";
-      sub = `${session.unit.emoji} ${session.unit.title} — Leçon ${session.lessonIdx + 1}` +
-        (session.perfect ? ` · <b class="perfect">SANS FAUTE +${PERFECT_BONUS}</b>` : "");
+      title = t("lessonDone", "Leçon terminée !");
+      sub = `${session.unit.emoji} ${session.unit.title} — ${t("lesson", "Leçon")} ${session.lessonIdx + 1}` +
+        (session.perfect ? ` · <b class="perfect">${t("noMistakes", "SANS FAUTE")} +${PERFECT_BONUS}</b>` : "");
     }
 
     u.xp += earned;
@@ -1148,12 +1197,12 @@
       `<h1>${title}</h1>` +
       `<p>${sub}</p>` +
       `<div class="results-badges">` +
-      `  <div class="badge xp"><div class="badge-title">Points gagnés</div>⚡ ${earned}</div>` +
-      `  <div class="badge combo"><div class="badge-title">Meilleur combo</div>🔗 x${session.maxCombo}</div>` +
-      `  <div class="badge acc"><div class="badge-title">Précision</div>🎯 ${accuracy}%</div>` +
-      `  <div class="badge"><div class="badge-title">Série</div>🔥 ${u.streak} j</div>` +
+      `  <div class="badge xp"><div class="badge-title">${t("ptsEarned", "Points gagnés")}</div>⚡ ${earned}</div>` +
+      `  <div class="badge combo"><div class="badge-title">${t("bestCombo", "Meilleur combo")}</div>🔗 x${session.maxCombo}</div>` +
+      `  <div class="badge acc"><div class="badge-title">${t("precision", "Précision")}</div>🎯 ${accuracy}%</div>` +
+      `  <div class="badge"><div class="badge-title">${t("streakB", "Série")}</div>🔥 ${u.streak} ${t("daysShort", "j")}</div>` +
       `</div>` +
-      `<button id="btn-results-home" class="btn btn-primary">Continuer</button>`;
+      `<button id="btn-results-home" class="btn btn-primary">${t("continue", "Continuer")}</button>`;
     card.querySelector("#btn-results-home").addEventListener("click", () => {
       renderHome();
       showScreen("home");
@@ -1198,13 +1247,13 @@
      * les règles de lecture des lettres wolof qu'il contient. */
     intro(zone, ex) {
       const { item } = ex;
-      zone.appendChild(el("h2", null, "✨ Nouveau mot"));
+      zone.appendChild(el("h2", null, t("newWord", "✨ Nouveau mot")));
       const card = el("div", "intro-card");
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble intro-word", item.wo));
       if (hasAudio(item)) prompt.appendChild(audioButton(item));
       card.appendChild(prompt);
-      card.appendChild(el("p", "phonetic", item.phon));
+      card.appendChild(phoneticEl(item.phon));
       card.appendChild(el("div", "intro-translation", `= ${item.fr}`));
       const notes = LETTER_NOTES.filter(([re]) => re.test(item.wo.toLowerCase())).slice(0, 3);
       if (notes.length) {
@@ -1223,7 +1272,7 @@
 
     /* Associer les paires wolof <-> français. */
     pairs(zone, ex) {
-      zone.appendChild(el("h2", null, "Associe les paires"));
+      zone.appendChild(el("h2", null, t("pairsH", "Associe les paires")));
       const grid = el("div", "pairs-grid");
       const left = shuffle(ex.items);
       const right = shuffle(ex.items);
@@ -1271,20 +1320,20 @@
     /* Vrai ou faux sur une traduction proposée. */
     truefalse(zone, ex) {
       const { item, claim, isTrue } = ex;
-      zone.appendChild(el("h2", null, "Vrai ou faux ?"));
+      zone.appendChild(el("h2", null, t("trueFalseH", "Vrai ou faux ?")));
       const prompt = el("div", "prompt-card");
-      prompt.appendChild(el("div", "speech-bubble", `« ${item.wo} » veut dire « ${claim} »`));
+      prompt.appendChild(el("div", "speech-bubble", `« ${item.wo} » ${t("means", "veut dire")} « ${claim} »`));
       if (hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
-      zone.appendChild(el("p", "phonetic", item.phon));
+      zone.appendChild(phoneticEl(item.phon));
 
-      const ui = renderChoices(zone, ["Vrai ✅", "Faux ❌"], (s) => s);
+      const ui = renderChoices(zone, [t("true", "Vrai ✅"), t("false", "Faux ❌")], (s) => s);
       const answerIdx = isTrue ? 0 : 1;
       current = {
         check: () => ({
           ok: ui.getSelected() === answerIdx,
-          correct: isTrue ? "Vrai" : "Faux",
-          note: `« ${item.wo} » veut dire « ${item.fr} »`
+          correct: isTrue ? t("trueWord", "Vrai") : t("falseWord", "Faux"),
+          note: `« ${item.wo} » ${t("means", "veut dire")} « ${item.fr} »`
         }),
         reveal: () => ui.reveal(answerIdx)
       };
@@ -1300,12 +1349,12 @@
       const missing = words[idx];
       const display = words.map((w, i) => (i === idx ? "＿＿＿" : w)).join(" ");
 
-      zone.appendChild(el("h2", null, "Complète la phrase"));
+      zone.appendChild(el("h2", null, t("fillGapH", "Complète la phrase")));
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", display));
       if (hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
-      zone.appendChild(el("p", "hint", `Traduction : ${item.fr}`));
+      zone.appendChild(el("p", "hint", `${t("translation", "Traduction")} : ${item.fr}`));
 
       const seen = new Set([normalize(missing)]);
       const others = [];
@@ -1334,13 +1383,13 @@
     choice(zone, ex) {
       const { item, pool, direction } = ex;
       const wo2fr = direction === "wo2fr";
-      zone.appendChild(el("h2", null, wo2fr ? "Que veut dire cette phrase ?" : `Comment dit-on en ${APP_CONFIG.langName}… ?`));
+      zone.appendChild(el("h2", null, wo2fr ? t("whatMeans", "Que veut dire cette phrase ?") : t("howSay", "Comment dit-on en {lang}… ?", { lang: APP_CONFIG.langName })));
 
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", wo2fr ? item.wo : item.fr));
       if (wo2fr && hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
-      if (wo2fr) zone.appendChild(el("p", "phonetic", item.phon));
+      if (wo2fr) zone.appendChild(phoneticEl(item.phon));
 
       const others = pickOthers(pool, item, 3, (it) => wo2fr ? it.fr : it.wo);
       const options = shuffle([item, ...others]);
@@ -1359,12 +1408,12 @@
     /* Choisir la bonne orthographe parmi des variantes proches. */
     spelling(zone, ex) {
       const { item } = ex;
-      zone.appendChild(el("h2", null, "Choisis la bonne orthographe"));
+      zone.appendChild(el("h2", null, t("chooseSpelling", "Choisis la bonne orthographe")));
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", `« ${item.fr} »`));
       if (hasAudio(item)) prompt.appendChild(audioButton(item));
       zone.appendChild(prompt);
-      zone.appendChild(el("p", "phonetic", item.phon));
+      zone.appendChild(phoneticEl(item.phon));
 
       const wrong = misspellings(item.wo, 3);
       const options = shuffle([item.wo, ...wrong]);
@@ -1381,12 +1430,12 @@
     listen(zone, ex) {
       const { item, pool } = ex;
       if (hasAudio(item)) {
-        zone.appendChild(el("h2", null, "Écoute et choisis ce que tu entends"));
+        zone.appendChild(el("h2", null, t("listenH", "Écoute et choisis ce que tu entends")));
         zone.appendChild(audioButton(item, true));
         speak(item);
       } else {
         // Sans synthèse vocale, on s'appuie sur le guide de prononciation écrit.
-        zone.appendChild(el("h2", null, "Quelle phrase correspond à cette prononciation ?"));
+        zone.appendChild(el("h2", null, t("listenFallbackH", "Quelle phrase correspond à cette prononciation ?")));
         zone.appendChild(el("div", "speech-bubble", `🗣 ${item.phon}`));
       }
 
@@ -1399,7 +1448,7 @@
         check: () => ({
           ok: ui.getSelected() === answerIdx,
           correct: item.wo,
-          note: `Traduction : ${item.fr}`
+          note: `${t("translation", "Traduction")} : ${item.fr}`
         }),
         reveal: () => ui.reveal(answerIdx)
       };
@@ -1408,7 +1457,7 @@
     /* Construire la phrase wolof avec une banque de mots. */
     build(zone, ex) {
       const { item } = ex;
-      zone.appendChild(el("h2", null, `Écris cette phrase en ${APP_CONFIG.langName}`));
+      zone.appendChild(el("h2", null, t("writeSentence", "Écris cette phrase en {lang}", { lang: APP_CONFIG.langName })));
       // Pas de prononciation ici : elle révélerait la réponse.
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", item.fr));
@@ -1466,7 +1515,7 @@
     /* Écrire la traduction au clavier, avec aide pour les lettres wolof. */
     type(zone, ex) {
       const { item } = ex;
-      zone.appendChild(el("h2", null, `Écris en ${APP_CONFIG.langName}`));
+      zone.appendChild(el("h2", null, t("writeWord", "Écris en {lang}", { lang: APP_CONFIG.langName })));
       // Pas de prononciation ici : elle révélerait la réponse.
       const prompt = el("div", "prompt-card");
       prompt.appendChild(el("div", "speech-bubble", item.fr));
@@ -1474,7 +1523,7 @@
 
       const input = el("textarea", "type-input");
       input.rows = 2;
-      input.placeholder = `Écris ta réponse en ${APP_CONFIG.langName}…`;
+      input.placeholder = t("typePh", "Écris ta réponse en {lang}…", { lang: APP_CONFIG.langName });
       input.addEventListener("input", () => {
         $("btn-check").disabled = input.value.trim() === "";
       });
@@ -1493,7 +1542,7 @@
         chars.appendChild(b);
       });
       zone.appendChild(chars);
-      zone.appendChild(el("p", "hint", `Astuce : utilise les boutons ci-dessus pour les lettres spéciales du ${APP_CONFIG.langName}.`));
+      zone.appendChild(el("p", "hint", t("typeHint", "Astuce : utilise les boutons ci-dessus pour les lettres spéciales du {lang}.", { lang: APP_CONFIG.langName })));
       input.focus();
 
       current = {
@@ -1504,7 +1553,7 @@
             return { ok: true, correct: item.wo };
           }
           if (accepted.some((a) => stripAccents(a) === stripAccents(given))) {
-            return { ok: true, correct: item.wo, note: `Presque parfait ! Attention aux accents : <b>${item.wo}</b>` };
+            return { ok: true, correct: item.wo, note: `${t("almostAccents", "Presque parfait ! Attention aux accents :")} <b>${item.wo}</b>` };
           }
           return { ok: false, correct: item.wo };
         }
@@ -1523,7 +1572,7 @@
       row.innerHTML =
         `<span class="mode-emoji">${unit.emoji}</span>` +
         `<span class="mode-info"><b>${unit.title}</b>` +
-        `<small>${unit.items.length} mots × ${MASTERY_TARGET} réussites chacun</small></span>`;
+        `<small>${t("drillRow", "{n} mots × {t} réussites chacun", { n: unit.items.length, t: MASTERY_TARGET })}</small></span>`;
       row.addEventListener("click", () => startDrill(unit));
       zone.appendChild(row);
     }
@@ -1560,14 +1609,14 @@
     const name = NPC_NAMES[Math.floor(Math.random() * NPC_NAMES.length)];
     const turns = [];
     for (const b of picked) {
-      for (const t of b.turns) {
-        const reply = t.replies[Math.floor(Math.random() * t.replies.length)];
+      for (const bt of b.turns) {
+        const reply = bt.replies[Math.floor(Math.random() * bt.replies.length)];
         const mode = hard ? "type" : (Math.random() < 0.5 ? "choice" : "build");
         let decoys = null;
         if (mode === "choice") {
           decoys = shuffle([...new Set(allReplies.filter((w) => normalize(w) !== normalize(reply.wo)))]).slice(0, 2);
         }
-        turns.push({ npc: t.npc, reply, task: reply.task, mode, decoys });
+        turns.push({ npc: bt.npc, reply, task: reply.task, mode, decoys });
       }
     }
     return {
@@ -1589,10 +1638,10 @@
     const poolSize = CONVO_BLOCKS.filter((b) => learnedUnits().some((x) => x.id === b.req)).length;
 
     const cards = [
-      { hard: false, emoji: "🎲", title: "Conversation aléatoire",
-        sub: `Un dialogue tiré au sort avec tes mots appris — jamais deux fois le même. ${poolSize} scènes disponibles (${learned} unité${learned > 1 ? "s" : ""} apprise${learned > 1 ? "s" : ""}).` },
-      { hard: true, emoji: "🔥", title: "Mode difficile",
-        sub: "Le même dialogue aléatoire, mais toutes tes réponses s'écrivent au clavier, sans propositions." }
+      { hard: false, emoji: "🎲", title: t("convoRandom", "Conversation aléatoire"),
+        sub: t("convoRandomSub", "Un dialogue tiré au sort avec tes mots appris — jamais deux fois le même. {p} scènes disponibles ({l} unité(s) apprise(s)).", { p: poolSize, l: learned }) },
+      { hard: true, emoji: "🔥", title: t("convoHard", "Mode difficile"),
+        sub: t("convoHardSub", "Le même dialogue aléatoire, mais toutes tes réponses s'écrivent au clavier, sans propositions.") }
     ];
     for (const c of cards) {
       const row = el("button", "picker-row" + (unlocked ? "" : " locked"));
@@ -1600,7 +1649,7 @@
       row.innerHTML =
         `<span class="mode-emoji">${unlocked ? c.emoji : "🔒"}</span>` +
         `<span class="mode-info"><b>${c.title}</b>` +
-        `<small>${unlocked ? c.sub : `Réussis l'examen « ${UNITS[0].title} » pour débloquer les conversations`}</small></span>`;
+        `<small>${unlocked ? c.sub : t("convoLocked", "Réussis l'examen « {u} » pour débloquer les conversations", { u: UNITS[0].title })}</small></span>`;
       if (unlocked) row.addEventListener("click", () => startConvo(generateConvo(c.hard)));
       else row.disabled = true;
       zone.appendChild(row);
@@ -1620,7 +1669,7 @@
       (name ? `<div class="chat-name">${name}</div>` : "") +
       `<div class="chat-wo">${escapeHtml(line.wo)} <button type="button" class="chat-audio" title="Écouter">🔊</button></div>` +
       `<div class="chat-fr hidden">${escapeHtml(line.fr)}</div>` +
-      `<div class="chat-hint">toucher pour la traduction</div>`;
+      `<div class="chat-hint">${t("tapForTranslation", "toucher pour la traduction")}</div>`;
     bubble.addEventListener("click", (e) => {
       if (e.target.classList.contains("chat-audio")) { speak(line); return; }
       bubble.querySelector(".chat-fr").classList.toggle("hidden");
@@ -1644,14 +1693,14 @@
   function nextTurn() {
     const turns = convo.c.turns;
     $("convo-progress").style.width = Math.round((convo.idx / turns.length) * 100) + "%";
-    const t = turns[convo.idx];
-    if (!t) { finishConvo(); return; }
-    addChatBubble("npc", t.npc, convo.c.npcName);
-    speak(t.npc);
-    renderConvoResponse(t);
+    const turn = turns[convo.idx];
+    if (!turn) { finishConvo(); return; }
+    addChatBubble("npc", turn.npc, convo.c.npcName);
+    speak(turn.npc);
+    renderConvoResponse(turn);
   }
 
-  function convoSuccess(t) {
+  function convoSuccess(turn) {
     const u = user();
     if (!convo.turnFailed) {
       convo.firstTries++;
@@ -1663,27 +1712,27 @@
     convo.turnFailed = false;
     saveDB();
     $("convo-response").innerHTML = "";
-    addChatBubble("user", t.reply, null);
-    speak(t.reply);
+    addChatBubble("user", turn.reply, null);
+    speak(turn.reply);
     convo.idx++;
     setTimeout(nextTurn, 700);
   }
 
-  function renderConvoResponse(t) {
+  function renderConvoResponse(turn) {
     const zone = $("convo-response");
     zone.innerHTML = "";
-    zone.appendChild(el("div", "convo-task", `🎯 ${escapeHtml(t.task)}`));
+    zone.appendChild(el("div", "convo-task", `🎯 ${escapeHtml(turn.task)}`));
 
-    if (t.mode === "choice") {
-      const options = shuffle([t.reply.wo, ...t.decoys]);
+    if (turn.mode === "choice") {
+      const options = shuffle([turn.reply.wo, ...turn.decoys]);
       const list = el("div", "choices");
       options.forEach((opt) => {
         const btn = el("button", "choice", escapeHtml(opt));
         btn.type = "button";
         btn.addEventListener("click", () => {
-          if (normalize(opt) === normalize(t.reply.wo)) {
+          if (normalize(opt) === normalize(turn.reply.wo)) {
             btn.classList.add("correct");
-            convoSuccess(t);
+            convoSuccess(turn);
           } else {
             convo.turnFailed = true;
             btn.classList.add("wrong", "shake");
@@ -1694,11 +1743,11 @@
       });
       zone.appendChild(list);
 
-    } else if (t.mode === "type") {
+    } else if (turn.mode === "type") {
       // Mode difficile : on écrit la réponse soi-même.
       const input = el("textarea", "type-input");
       input.rows = 2;
-      input.placeholder = `Écris ta réponse en ${APP_CONFIG.langName}…`;
+      input.placeholder = t("typePh", "Écris ta réponse en {lang}…", { lang: APP_CONFIG.langName });
       const chars = el("div", "special-chars");
       APP_CONFIG.specialChars.forEach((ch) => {
         const b = el("button", "special-char", ch);
@@ -1711,7 +1760,7 @@
         });
         chars.appendChild(b);
       });
-      const send = el("button", "btn btn-primary convo-send", "Envoyer");
+      const send = el("button", "btn btn-primary convo-send", t("send", "Envoyer"));
       send.type = "button";
       send.disabled = true;
       input.addEventListener("input", () => { send.disabled = input.value.trim() === ""; });
@@ -1720,11 +1769,11 @@
 
       send.addEventListener("click", () => {
         const given = input.value;
-        const accepted = [t.reply.wo, ...(t.reply.alt || [])];
+        const accepted = [turn.reply.wo, ...(turn.reply.alt || [])];
         const okExact = accepted.some((a) => normalize(a) === normalize(given));
         const okLoose = accepted.some((a) => stripAccents(a) === stripAccents(given));
         if (okExact || okLoose) {
-          convoSuccess(t);
+          convoSuccess(turn);
           return;
         }
         convo.turnFailed = true;
@@ -1732,10 +1781,10 @@
         input.classList.add("shake");
         setTimeout(() => input.classList.remove("shake"), 450);
         if (attempts >= 2) {
-          hint.innerHTML = `💡 La réponse attendue : <b>${escapeHtml(t.reply.wo)}</b> — recopie-la pour continuer.`;
+          hint.innerHTML = t("expectedAnswer", "💡 La réponse attendue : {a} — recopie-la pour continuer.", { a: "<b>" + escapeHtml(turn.reply.wo) + "</b>" });
           hint.classList.remove("hidden");
         } else {
-          hint.innerHTML = "💡 Pas tout à fait… essaie encore !";
+          hint.innerHTML = t("tryAgain", "💡 Pas tout à fait… essaie encore !");
           hint.classList.remove("hidden");
         }
       });
@@ -1748,7 +1797,7 @@
 
     } else {
       // Construction de la réponse avec une banque de mots.
-      const answerWords = t.reply.wo.replace(/[?!.,]/g, "").trim().split(/\s+/);
+      const answerWords = turn.reply.wo.replace(/[?!.,]/g, "").trim().split(/\s+/);
       const extra = shuffle(DISTRACTOR_WORDS)
         .filter((w) => !answerWords.map(normalize).includes(normalize(w)))
         .slice(0, 3);
@@ -1756,7 +1805,7 @@
 
       const answerZone = el("div", "build-answer");
       const bankZone = el("div", "word-bank");
-      const send = el("button", "btn btn-primary convo-send", "Envoyer");
+      const send = el("button", "btn btn-primary convo-send", t("send", "Envoyer"));
       send.type = "button";
       send.disabled = true;
       const chosen = [];
@@ -1790,8 +1839,8 @@
 
       send.addEventListener("click", () => {
         const given = chosen.map((c) => c.word).join(" ");
-        if (normalize(given) === normalize(t.reply.wo)) {
-          convoSuccess(t);
+        if (normalize(given) === normalize(turn.reply.wo)) {
+          convoSuccess(turn);
         } else {
           convo.turnFailed = true;
           answerZone.classList.add("shake");
@@ -1822,17 +1871,17 @@
     const card = $("results-card");
     card.innerHTML =
       `<div class="big-emoji">💬</div>` +
-      `<h1>Conversation réussie !</h1>` +
+      `<h1>${t("convoDone", "Conversation réussie !")}</h1>` +
       `<p>${convo.c.emoji} ${convo.c.title} avec ${convo.c.npcName}` +
-      (convo.firstTries === total ? ` · <b class="perfect">SANS FAUTE</b>` : "") + `</p>` +
+      (convo.firstTries === total ? ` · <b class="perfect">${t("noMistakes", "SANS FAUTE")}</b>` : "") + `</p>` +
       `<div class="results-badges">` +
-      `  <div class="badge xp"><div class="badge-title">Points gagnés</div>⚡ ${earned}</div>` +
-      `  <div class="badge acc"><div class="badge-title">Du premier coup</div>🎯 ${convo.firstTries}/${total}</div>` +
-      `  <div class="badge"><div class="badge-title">Dialogues finis</div>💬 ${u.stats.convos}</div>` +
+      `  <div class="badge xp"><div class="badge-title">${t("ptsEarned", "Points gagnés")}</div>⚡ ${earned}</div>` +
+      `  <div class="badge acc"><div class="badge-title">${t("firstTry", "Du premier coup")}</div>🎯 ${convo.firstTries}/${total}</div>` +
+      `  <div class="badge"><div class="badge-title">${t("convosDone", "Dialogues finis")}</div>💬 ${u.stats.convos}</div>` +
       `</div>` +
       `<div class="results-again">` +
-      `  <button id="btn-convo-again" class="btn btn-ghost">🎲 Encore un dialogue</button>` +
-      `  <button id="btn-results-home" class="btn btn-primary">Continuer</button>` +
+      `  <button id="btn-convo-again" class="btn btn-ghost">${t("anotherConvo", "🎲 Encore un dialogue")}</button>` +
+      `  <button id="btn-results-home" class="btn btn-primary">${t("continue", "Continuer")}</button>` +
       `</div>`;
     card.querySelector("#btn-results-home").addEventListener("click", () => {
       renderHome();
