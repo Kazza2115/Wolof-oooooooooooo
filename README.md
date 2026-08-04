@@ -8,7 +8,8 @@ Une application web ludique, inspirée de Duolingo, pour apprendre le **wolof** 
 
 ## ⚔️ Comptes et rangs (façon Solo Leveling)
 
-- **Comptes de chasseurs** : crée ton profil (nom + avatar) sur l'écran d'accueil ; plusieurs comptes peuvent coexister sur le même appareil et la progression de chacun est enregistrée automatiquement.
+- **Comptes de chasseurs avec connexion** : crée ton profil (nom + avatar + **mot de passe**) ; le mot de passe est haché (SHA-256 salé, jamais stocké en clair) et demandé à la connexion. La session reste ouverte jusqu'à la déconnexion (fenêtre de statut → Se déconnecter). Plusieurs comptes peuvent coexister sur le même appareil, chacun protégé.
+- **Multi-appareils** : les données restent dans le navigateur (le site n'a pas de serveur) ; le code de sauvegarde de la fenêtre de statut transfère tout le profil d'un appareil à l'autre. Pour une synchronisation automatique, il faudrait brancher un service gratuit type Supabase (voir le dépôt).
 - **Points** : chaque bonne réponse rapporte des points, avec **bonus de combo** quand tu enchaînes les réponses justes (x3, x5, x10), un bonus de fin de leçon et un bonus « sans faute ».
 - **Rangs** : E → D → C → B → A → S → 👑 Monarque du Wolof, avec animation de montée en rang.
 - **Fenêtre de statut** : rang, progression vers le rang suivant, statistiques (bonnes réponses, meilleur combo, précision, série de jours) et classement des chasseurs de l'appareil.
